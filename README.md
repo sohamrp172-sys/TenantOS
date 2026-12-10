@@ -76,9 +76,9 @@ npm run dev                 # starts on http://localhost:5173
 | Branch                   | Owner       | Responsibility             |
 |--------------------------|-------------|----------------------------|
 | `main`                   | Team Lead   | Stable, reviewed code only |
-| `member-1-architecture`  | Soham       | Project setup, structure   |
-| `member-2-database`      | Deepak      | DB models, seed scripts    |
-| `member-3-backend`       | Shobhit     | Middleware, routes, controllers |
+| `member-1-architecture`  | Member 1      | Project setup, structure   |
+| `member-2-database`      | Member 2     | DB models, seed scripts    |
+| `member-3-backend`       | Member 3     | Middleware, routes, controllers |
 | `member-4-frontend`      | Member 4    | React app, context, pages  |
 | `member-5-dashboard`     | Member 5    | Dashboard (later phase)    |
 
