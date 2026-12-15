@@ -1,92 +1,82 @@
 /**
  * dbConnectionManager.js
  *
- * Manages per-tenant MongoDB connections.
+ * Keeps one Mongoose connection (with its own small pool) per tenant DB.
  *
- * WHY this exists:
- *   Each tenant has its own database (tenant_abc, tenant_xyz …).
- *   We cannot use the default Mongoose connection for tenant data because
- *   that is already used by the master database.
- *   We need a SEPARATE connection object for each tenant database.
+ *   getConnection('tenant_abc')  → connection to tenant_abc
  *
- * HOW it works:
- *   - We keep a Map: { dbName → mongoose.Connection }
- *   - When a request comes in for tenant "abc":
- *       1. Check the Map for an existing live connection to "tenant_abc"
- *       2. If found → return it immediately (reuse, no cost)
- *       3. If not found → create a new connection, store it, return it
- *   - This means the number of open DB connections = number of active tenants,
- *     not number of HTTP requests.
+ * - The first request for a tenant opens the connection.
+ * - Later requests reuse it, so open connections = number of active tenants,
+ *   not number of HTTP requests.
+ * - We cache the *promise* of the connection. If two requests arrive at the
+ *   same moment for a new tenant, both wait for the same connection instead
+ *   of opening two.
  *
- * SECURITY NOTE:
- *   The dbName comes from the master database record, NOT from the browser.
- *   The browser only sends a subdomain; the backend maps it to a dbName.
+ * SECURITY: dbName comes from the master DB tenant record, never from the
+ * browser. As an extra guard we only accept names shaped like "tenant_xxx".
  */
 
 const mongoose = require('mongoose');
 
-// Map of  dbName (string) → mongoose.Connection
+const DB_NAME_PATTERN = /^tenant_[a-z0-9_]+$/;
+
+// dbName → Promise<mongoose.Connection>
 const connectionPool = new Map();
 
-/**
- * Returns an existing connection or creates a new one for the given dbName.
- *
- * @param {string} dbName  e.g. "tenant_abc"
- * @returns {mongoose.Connection}
- */
-const getConnection = async (dbName) => {
-  if (!dbName) {
-    throw new Error('dbName is required to get a tenant connection');
-  }
-
-  // Return cached connection if it is still alive
-  if (connectionPool.has(dbName)) {
-    const existing = connectionPool.get(dbName);
-
-    // Mongoose connection states: 0=disconnected, 1=connected, 2=connecting, 3=disconnecting
-    if (existing.readyState === 1) {
-      return existing; // already connected – reuse it
-    }
-
-    // If the connection dropped, remove it and create a fresh one
-    connectionPool.delete(dbName);
-  }
-
-  // Build the URI – same host as the master DB, different database name
+const openConnection = (dbName) => {
   const baseUri = process.env.MASTER_DB_URI;
   if (!baseUri) {
     throw new Error('MASTER_DB_URI is not set in environment variables');
   }
-
-  // mongoose.createConnection opens a NEW connection separate from the default one
-  const connection = await mongoose.createConnection(baseUri, {
-    dbName,
-    maxPoolSize: 5, // per-tenant pool is smaller than the master pool
-  }).asPromise(); // .asPromise() waits until the connection is ready
-
-  // Cache it for reuse
-  connectionPool.set(dbName, connection);
-
-  console.log(`🔌 New DB connection created → ${dbName}`);
-
-  return connection;
+  return mongoose
+    .createConnection(baseUri, {
+      dbName,
+      maxPoolSize: 5, // small pool per tenant
+      serverSelectionTimeoutMS: 5000, // fail fast if MongoDB is down
+    })
+    .asPromise();
 };
 
-/**
- * Returns how many tenant connections are currently open.
- * Useful for monitoring and tests.
- */
+const getConnection = async (dbName) => {
+  if (!dbName || !DB_NAME_PATTERN.test(dbName)) {
+    throw new Error(`Invalid tenant database name "${dbName}"`);
+  }
+
+  const cached = connectionPool.get(dbName);
+  if (cached) {
+    const conn = await cached;
+    if (conn.readyState === 1) return conn; // 1 = connected → reuse
+    // Connection dropped: forget it and open a fresh one below.
+    if (connectionPool.get(dbName) === cached) connectionPool.delete(dbName);
+    conn.close().catch(() => {});
+  }
+
+  if (!connectionPool.has(dbName)) {
+    connectionPool.set(dbName, openConnection(dbName));
+  }
+  const pending = connectionPool.get(dbName);
+
+  try {
+    const conn = await pending;
+    return conn;
+  } catch (error) {
+    // Don't cache failures; the next request will try again.
+    if (connectionPool.get(dbName) === pending) connectionPool.delete(dbName);
+    throw error;
+  }
+};
+
 const getActiveConnectionCount = () => connectionPool.size;
 
-/**
- * Closes all tenant connections.
- * Called during graceful server shutdown and in tests.
- */
 const closeAllConnections = async () => {
-  const closes = [...connectionPool.values()].map((conn) => conn.close());
-  await Promise.all(closes);
+  const pending = [...connectionPool.values()];
   connectionPool.clear();
-  console.log('🔒 All tenant DB connections closed');
+  const results = await Promise.allSettled(pending);
+  await Promise.allSettled(
+    results
+      .filter((r) => r.status === 'fulfilled')
+      .map((r) => r.value.close())
+  );
 };
 
 module.exports = { getConnection, getActiveConnectionCount, closeAllConnections };
