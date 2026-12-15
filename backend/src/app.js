@@ -1,88 +1,74 @@
 /**
- * app.js
+ * app.js  –  Express app setup (server.js starts it)
  *
- * Creates and configures the Express application.
- * Does NOT start the server – that happens in server.js.
- * Keeping them separate makes testing easier (we can import the app
- * without actually binding to a port).
+ * Route map:
+ *   GET  /api/health            public, no tenant
+ *   POST /api/tenants/register  public, no tenant (company sign-up)
+ *   GET  /api/tenants/branding  tenant-resolved
+ *   GET  /api/tenant/info       tenant-resolved (alias used by the current frontend)
+ *   /api/*                      everything else is tenant-resolved first
  *
- * Middleware order matters in Express:
- *   1. CORS            – must be first so preflight OPTIONS requests work
- *   2. JSON parser     – parses request bodies
- *   3. tenantResolver  – attaches req.tenant and req.tenantDb to every request
- *   4. Routes          – actual API endpoints
- *   5. 404 handler     – catches any unmatched route
- *   6. Error handler   – catches any error thrown in a route
+ * Order for protected routes added later (Week 3):
+ *   tenantResolver → authMiddleware → permission check → controller
  */
 
 const express = require('express');
 const cors = require('cors');
 const tenantResolver = require('./middleware/tenantResolver');
 const tenantRoutes = require('./routes/tenantRoutes');
+const { getTenantBranding } = require('./controllers/tenantController');
 
 const app = express();
 
-// ── 1. CORS ───────────────────────────────────────────────────────────────────
-// Allow requests from the React dev server and any tenant subdomain.
 app.use(
   cors({
-    // In production, replace this with a strict origin whitelist.
+    // Development: any localhost origin. Production: *.tenantos.com only.
     origin: (origin, callback) => {
-      // Allow requests with no origin (e.g. curl, Postman, server-to-server)
-      if (!origin) return callback(null, true);
-      // Allow any localhost origin during development
-      if (origin.includes('localhost')) return callback(null, true);
-      // Allow any *.tenantos.com origin in production
-      if (origin.endsWith('.tenantos.com')) return callback(null, true);
-      callback(new Error(`CORS: origin "${origin}" not allowed`));
+      if (!origin) return callback(null, true); // curl, Postman, server-to-server
+      let hostname;
+      try {
+        hostname = new URL(origin).hostname;
+      } catch {
+        return callback(null, false);
+      }
+      const isLocal = hostname === 'localhost' || hostname.endsWith('.localhost');
+      const isTenantDomain = hostname === 'tenantos.com' || hostname.endsWith('.tenantos.com');
+      return callback(null, isLocal || isTenantDomain);
     },
-    credentials: true, // needed when we add JWT cookies later
+    credentials: true,
   })
 );
 
-// ── 2. Body parsers ───────────────────────────────────────────────────────────
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
+app.use(express.json({ limit: '100kb' }));
 
-// ── 3. Tenant resolver middleware ─────────────────────────────────────────────
-// Every request goes through this. It reads the subdomain from the hostname,
-// verifies the tenant, and attaches req.tenant + req.tenantDb.
-app.use(tenantResolver);
-
-// ── 4. Routes ─────────────────────────────────────────────────────────────────
-app.use('/api/tenant', tenantRoutes);
-
-// Health check – useful for load balancers and uptime monitors
-// Note: this is AFTER tenantResolver, so it also verifies the tenant.
+// ── Public routes (no tenant context) ────────────────────────────────────────
 app.get('/api/health', (req, res) => {
-  res.status(200).json({
-    status: 'ok',
-    tenant: req.tenant?.name || 'unknown',
-    timestamp: new Date().toISOString(),
-  });
+  res.status(200).json({ status: 'OK', timestamp: new Date().toISOString() });
 });
 
-// ── 5. 404 handler ────────────────────────────────────────────────────────────
+app.use('/api/tenants', tenantRoutes);
+
+// ── Tenant-scoped routes ─────────────────────────────────────────────────────
+app.get('/api/tenant/info', tenantResolver, getTenantBranding);
+
+// Any other /api route must belong to a valid tenant before anything else runs.
+app.use('/api', tenantResolver);
+
+// ── 404 ──────────────────────────────────────────────────────────────────────
 app.use((req, res) => {
-  res.status(404).json({
-    error: 'Not Found',
-    message: `Route ${req.method} ${req.path} does not exist`,
-  });
+  res.status(404).json({ error: 'Not Found', message: `Route ${req.method} ${req.path} does not exist` });
 });
 
-// ── 6. Global error handler ───────────────────────────────────────────────────
-// Express calls this when any route calls next(error) or throws.
+// ── Error handler (never leaks stack traces or secrets) ──────────────────────
 // eslint-disable-next-line no-unused-vars
 app.use((err, req, res, next) => {
+  if (err.type === 'entity.parse.failed') {
+    return res.status(400).json({ error: 'Bad Request', message: 'Request body must be valid JSON.' });
+  }
   console.error('Unhandled error:', err.message);
-
-  // Never expose stack traces or internal details to the client
-  res.status(err.status || 500).json({
+  return res.status(err.status || 500).json({
     error: 'Server Error',
-    message:
-      process.env.NODE_ENV === 'development'
-        ? err.message
-        : 'An unexpected error occurred',
+    message: process.env.NODE_ENV === 'development' ? err.message : 'An unexpected error occurred',
   });
 });
 

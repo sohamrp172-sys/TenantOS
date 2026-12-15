@@ -1,28 +1,19 @@
 /**
  * tenantController.js
  *
- * Handles HTTP requests related to tenant information.
- *
- * By the time any function here runs, tenantResolver middleware has already:
- *   - Verified the tenant exists and is active
- *   - Attached req.tenant (the tenant document)
- *   - Attached req.tenantDb (the tenant's DB connection)
- *
- * So controllers don't repeat tenant validation – they just use req.tenant.
+ * getTenantBranding – public tenant info for the login screen (runs after
+ *                     tenantResolver, so req.tenant is set).
+ * registerTenant    – company sign-up (no tenant context needed).
  */
+
+const { registerTenant: provisionTenant, ProvisioningError } = require('../services/tenantProvisioning');
 
 /**
- * GET /api/tenant/info
- *
- * Returns public tenant information to the React frontend.
- * The frontend uses this to display the correct company name and branding.
- *
- * We deliberately exclude the dbName and internal fields –
- * the browser has no business knowing which database we use.
+ * GET /api/tenants/branding   (also GET /api/tenant/info for the current frontend)
+ * Returns only public fields. dbName and internal IDs are never sent.
  */
-const getTenantInfo = (req, res) => {
+const getTenantBranding = (req, res) => {
   const { name, subdomain, branding } = req.tenant;
-
   return res.status(200).json({
     name,
     subdomain,
@@ -34,4 +25,24 @@ const getTenantInfo = (req, res) => {
   });
 };
 
-module.exports = { getTenantInfo };
+/**
+ * POST /api/tenants/register
+ * Body: { companyName, subdomain, adminName, adminEmail, password }
+ */
+const registerTenant = async (req, res, next) => {
+  try {
+    const result = await provisionTenant(req.body);
+    return res.status(201).json({ message: 'Company registered successfully.', ...result });
+  } catch (error) {
+    if (error instanceof ProvisioningError) {
+      return res.status(error.status).json({
+        error: error.status === 409 ? 'Conflict' : 'Bad Request',
+        message: error.message,
+        ...(error.details && { details: error.details }),
+      });
+    }
+    return next(error);
+  }
+};
+
+module.exports = { getTenantBranding, registerTenant, getTenantInfo: getTenantBranding };
