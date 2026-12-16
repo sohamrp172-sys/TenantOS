@@ -1,6 +1,7 @@
 const express = require("express");
 const router = express.Router();
 const authMiddleware = require("../middleware/authMiddleware");
+const authorizeRoles = require("../middleware/roleMiddleware");
 
 const { registerUser,loginUser } = require("../controllers/authcontroller");
 
@@ -14,6 +15,28 @@ router.get("/profile", authMiddleware, (req, res) => {
         user: req.user
     });
 });
+router.get(
+    "/admin",
+    authMiddleware,
+    authorizeRoles("Admin"),
+    (req, res) => {
+        res.json({
+            success: true,
+            message: "Welcome Admin"
+        });
+    }
+);
+router.get(
+    "/manager",
+    authMiddleware,
+    authorizeRoles("Admin", "Manager"),
+    (req, res) => {
+        res.json({
+            success: true,
+            message: "Welcome Admin/Manager"
+        });
+    }
+);
 
 
 module.exports = router;
