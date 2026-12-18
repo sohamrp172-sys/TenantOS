@@ -1,0 +1,482 @@
+/*
+ * BrandingSettingsPage.css
+ *
+ * Layout and styling for the TenantOS Branding Settings page.
+ * Reuses CSS variables from styles/global.css and matches the
+ * conventions of RolesPermissionsPage.css and UserManagementPage.css.
+ */
+
+.branding-page-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background-color: var(--color-bg, #f8fafc);
+}
+
+.branding-page-body {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+
+.branding-page-main {
+  flex: 1;
+  padding: 1.75rem 2rem;
+  min-width: 0;
+  max-width: 1440px;
+}
+
+/* ── Page Header ───────────────────────────────────────────────────────────── */
+.branding-page-header {
+  margin-bottom: 1.5rem;
+}
+
+.branding-page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  color: var(--color-text, #1e293b);
+  letter-spacing: -0.02em;
+  margin-bottom: 0.25rem;
+}
+
+.branding-page-subtitle {
+  font-size: 0.925rem;
+  color: var(--color-text-muted, #64748b);
+}
+
+/* ── Preview Notification Banner ───────────────────────────────────────────── */
+.branding-notice-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1.25rem;
+  background-color: var(--color-primary-light, #eff6ff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius, 8px);
+  color: var(--color-primary-dark, #1d4ed8);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.branding-notice-close {
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-size: 1.1rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0.15rem 0.35rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.branding-notice-close:hover {
+  background-color: rgba(37, 99, 235, 0.1);
+}
+
+/* ── Two-Column Settings Workspace Grid ────────────────────────────────────── */
+.branding-workspace-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(300px, 1fr);
+  gap: 1.5rem;
+  align-items: start;
+}
+
+.branding-panel {
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius, 8px);
+  box-shadow: var(--shadow, 0 1px 3px rgba(0, 0, 0, 0.1));
+  overflow: hidden;
+}
+
+.branding-panel-header {
+  padding: 1rem 1.25rem;
+  border-bottom: 1px solid var(--color-border, #e2e8f0);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.branding-panel-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: var(--color-text, #1e293b);
+}
+
+.branding-panel-subtitle {
+  font-size: 0.825rem;
+  color: var(--color-text-muted, #64748b);
+  margin-top: 0.15rem;
+}
+
+.branding-live-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-success, #16a34a);
+  background-color: #dcfce7;
+  padding: 0.2rem 0.6rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+/* ── Branding Form ─────────────────────────────────────────────────────────── */
+.branding-form {
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.branding-form-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.branding-form-label {
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text, #1e293b);
+}
+
+.branding-form-hint {
+  font-size: 0.775rem;
+  color: var(--color-text-muted, #64748b);
+}
+
+.branding-form-input {
+  height: 40px;
+  padding: 0 0.75rem;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius, 8px);
+  background-color: var(--color-surface, #ffffff);
+  color: var(--color-text, #1e293b);
+  font-family: inherit;
+  font-size: 0.9rem;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.branding-form-input:focus {
+  outline: none;
+  border-color: var(--color-primary, #2563eb);
+  box-shadow: 0 0 0 3px var(--color-primary-light, #eff6ff);
+}
+
+.branding-form-error {
+  font-size: 0.8rem;
+  color: var(--color-error, #dc2626);
+}
+
+/* ── Logo Input & Thumbnail Preview ────────────────────────────────────────── */
+.branding-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 0.875rem;
+}
+
+.branding-logo-thumb {
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius, 8px);
+  border: 1px solid var(--color-border, #e2e8f0);
+  background-color: var(--color-bg, #f8fafc);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.branding-logo-thumb-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.branding-logo-thumb-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 1.15rem;
+  font-weight: 700;
+}
+
+.branding-logo-input-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.branding-logo-input-wrap .branding-form-input {
+  width: 100%;
+}
+
+/* ── Color Picker & Preset Swatches ────────────────────────────────────────── */
+.branding-color-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.branding-color-picker {
+  width: 48px;
+  height: 40px;
+  padding: 2px;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius, 8px);
+  background-color: var(--color-surface, #ffffff);
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.branding-hex-input {
+  width: 140px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  text-transform: uppercase;
+}
+
+.branding-swatches {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-top: 0.25rem;
+}
+
+.branding-swatch {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.branding-swatch:hover {
+  transform: scale(1.1);
+}
+
+.branding-swatch:focus-visible {
+  outline: 2px solid var(--color-primary, #2563eb);
+  outline-offset: 2px;
+}
+
+.branding-swatch--selected {
+  border-color: #ffffff;
+  box-shadow: 0 0 0 2px var(--color-text, #1e293b);
+}
+
+/* ── Form Footer Buttons ───────────────────────────────────────────────────── */
+.branding-form-footer {
+  padding-top: 1rem;
+  border-top: 1px solid var(--color-border, #e2e8f0);
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+.branding-reset-btn {
+  padding: 0.625rem 1.125rem;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius, 8px);
+  background-color: var(--color-surface, #ffffff);
+  color: var(--color-text, #1e293b);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.branding-reset-btn:hover {
+  background-color: var(--color-bg, #f8fafc);
+}
+
+/* ── Live Brand Preview Panel ──────────────────────────────────────────────── */
+.branding-preview-body {
+  padding: 1.25rem;
+  background-color: var(--color-bg, #f8fafc);
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.preview-mini-navbar {
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius, 8px);
+  padding: 0.65rem 0.875rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.preview-mini-brand {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+}
+
+.preview-mini-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.preview-mini-name {
+  font-size: 0.85rem;
+  font-weight: 700;
+  color: var(--color-text, #1e293b);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.preview-mini-pill {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--color-text-muted, #64748b);
+  background-color: var(--color-bg, #f8fafc);
+  border: 1px solid var(--color-border, #e2e8f0);
+  padding: 0.15rem 0.5rem;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+
+.preview-login-card {
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 10px;
+  box-shadow: var(--shadow-md, 0 4px 6px rgba(0, 0, 0, 0.07));
+  padding: 1.5rem 1.25rem;
+  text-align: center;
+}
+
+.preview-login-logo {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 0.875rem;
+  border-radius: 10px;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--color-border, #e2e8f0);
+}
+
+.preview-login-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.preview-login-logo-fallback {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #ffffff;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+
+.preview-login-title {
+  font-size: 1.1rem;
+  font-weight: 700;
+  color: var(--color-text, #1e293b);
+  margin-bottom: 0.25rem;
+  word-break: break-word;
+}
+
+.preview-login-tagline {
+  font-size: 0.825rem;
+  color: var(--color-text-muted, #64748b);
+  margin-bottom: 1.125rem;
+  word-break: break-word;
+}
+
+.preview-mock-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 1rem;
+}
+
+.preview-mock-input {
+  height: 32px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border, #e2e8f0);
+  background-color: var(--color-bg, #f8fafc);
+}
+
+.preview-sample-btn {
+  width: 100%;
+  padding: 0.6rem 1rem;
+  border: none;
+  border-radius: var(--radius, 8px);
+  color: #ffffff;
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: default;
+}
+
+.preview-color-readout {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.8rem;
+  color: var(--color-text-muted, #64748b);
+  padding-top: 0.25rem;
+}
+
+.preview-color-code {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-weight: 600;
+  color: var(--color-text, #1e293b);
+}
+
+/* ── Responsive: Tablet (<= 1024px) ────────────────────────────────────────── */
+@media (max-width: 1024px) {
+  .branding-workspace-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ── Responsive: Mobile (<= 768px) ─────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .branding-page-body {
+    flex-direction: column;
+  }
+
+  .branding-page-main {
+    padding: 0 1rem 1.5rem;
+  }
+}
+
+/* ── Responsive: Small Mobile (<= 540px) ───────────────────────────────────── */
+@media (max-width: 540px) {
+  .branding-form-footer {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .branding-color-controls {
+    flex-wrap: wrap;
+  }
+
+  .branding-hex-input {
+    flex: 1;
+    min-width: 120px;
+  }
+}
