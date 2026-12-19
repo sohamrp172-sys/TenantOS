@@ -112,6 +112,8 @@ npm run dev                 # http://localhost:5173
 | `MASTER_DB_NAME` | Database that stores the tenant list | `tenantos_master` |
 | `PORT` | Backend port | `5000` |
 | `NODE_ENV` | `development`, `test` or `production` | `development` |
+| `REGISTER_RATE_LIMIT_MAX` | Company sign-ups allowed per IP per window | `10` |
+| `REGISTER_RATE_LIMIT_WINDOW_MINUTES` | Length of that window | `60` |
 | `JWT_SECRET` | Long random secret for login tokens | generate your own |
 
 `.env` is ignored by Git. Never commit it.
@@ -193,7 +195,22 @@ Any other `/api/...` route needs a valid, active tenant first.
 | 400 | No tenant in the request, or invalid input |
 | 403 | The tenant exists but is inactive |
 | 404 | Unknown subdomain or unknown route |
+| 429 | Too many sign-ups from one IP (default 10 per hour, see `Retry-After`) |
 | 503 | The tenant registry or tenant database is unreachable |
+
+### Postman
+
+Import `docs/postman/TenantOS.postman_collection.json`. Start the backend and
+run `npm run seed`, then open the Collection Runner and run all requests. Each
+one has checks for the expected status code. Request 7 uses a random subdomain,
+so it works on every run.
+
+### Logs
+
+The backend prints one line per request, for example
+`2026-12-17T15:30:12.456Z abc GET /api/tenants/branding 200 6ms`. Request
+bodies, headers and query strings are never logged, so passwords and tokens stay
+out of the logs. Logging is off when `NODE_ENV=test`.
 
 ---
 
@@ -267,7 +284,7 @@ Still to do before this could be called production-ready:
 
 - Login-token check that blocks a token from one tenant on another (Week 2, Member 3 and 1)
 - Role permission checks (RBAC) on every protected route (Week 3)
-- Rate limiting on registration and login
+- Rate limiting on login. Registration has an in-memory limit that resets on restart and is per server instance. Use a shared store such as Redis in production, and configure Express "trust proxy" behind Render.
 - HTTPS, secure cookies and strict CORS for the real domain
 - Dependency scanning, request logging and monitoring
 - An independent security review
