@@ -16,6 +16,17 @@ const authMiddleware = (req, res, next) => {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
         req.user = decoded;
+        
+if (
+    req.tenant &&
+    req.user.tenantId &&
+    req.tenant._id.toString() !== req.user.tenantId.toString()
+) {
+    return res.status(403).json({
+        success: false,
+        message: "Access denied. Cross-tenant access is forbidden."
+    });
+}
 
         next();
 
