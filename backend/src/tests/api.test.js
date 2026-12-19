@@ -26,6 +26,7 @@ before(async () => {
   mongod = await MongoMemoryServer.create();
   process.env.MASTER_DB_URI = mongod.getUri();
   process.env.NODE_ENV = 'test';
+  process.env.REGISTER_RATE_LIMIT_MAX = '1000'; // the limiter itself is tested in middleware.test.js
   await mongoose.connect(process.env.MASTER_DB_URI, { dbName: 'tenantos_master' });
 
   app = require('../app');

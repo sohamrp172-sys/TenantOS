@@ -15,10 +15,14 @@
 const express = require('express');
 const cors = require('cors');
 const tenantResolver = require('./middleware/tenantResolver');
+const createRequestLogger = require('./middleware/requestLogger');
 const tenantRoutes = require('./routes/tenantRoutes');
 const { getTenantBranding } = require('./controllers/tenantController');
 
 const app = express();
+
+// One log line per request (method, path, status, time, tenant). No bodies or headers.
+app.use(createRequestLogger());
 
 app.use(
   cors({
