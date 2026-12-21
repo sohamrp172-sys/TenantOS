@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
+import PageStatus from '../components/PageStatus';
 import './SuperAdminDashboard.css';
 
 const SUMMARY_CARDS = [
@@ -114,6 +115,8 @@ const getStatusClassName = (status) => {
 
 const SuperAdminDashboard = () => {
   const [activeItem, setActiveItem] = useState('dashboard');
+  // Local UI-preview state to test loading & error states without a backend
+  const [uiStatus, setUiStatus] = useState('ready');
 
   return (
     <div className="dashboard-shell">
@@ -141,7 +144,37 @@ const SuperAdminDashboard = () => {
             </p>
           </header>
 
-          {/* Summary KPI Cards */}
+          {/* Local UI Preview State Switcher (for testing loading/error states) */}
+          <div className="page-status-preview-bar" role="group" aria-label="Preview UI state">
+            <span className="page-status-preview-label">UI State:</span>
+            {['ready', 'loading', 'error'].map((stateOption) => (
+              <button
+                key={stateOption}
+                type="button"
+                className={`page-status-preview-btn ${
+                  uiStatus === stateOption ? 'page-status-preview-btn--active' : ''
+                }`}
+                aria-pressed={uiStatus === stateOption}
+                onClick={() => setUiStatus(stateOption)}
+              >
+                {stateOption.charAt(0).toUpperCase() + stateOption.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          {uiStatus !== 'ready' ? (
+            <PageStatus
+              status={uiStatus}
+              message={
+                uiStatus === 'loading'
+                  ? 'Loading platform overview and tenant metrics…'
+                  : 'Unable to load Super Admin metrics. Please try again.'
+              }
+              onRetry={() => setUiStatus('ready')}
+            />
+          ) : (
+            <>
+              {/* Summary KPI Cards */}
           <section className="summary-grid" aria-label="Platform summary metrics">
             {SUMMARY_CARDS.map((card) => (
               <article key={card.id} className="summary-card">
@@ -210,6 +243,8 @@ const SuperAdminDashboard = () => {
               </ul>
             </section>
           </div>
+            </>
+          )}
         </main>
       </div>
     </div>

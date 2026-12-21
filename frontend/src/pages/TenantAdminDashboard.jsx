@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
+import PageStatus from '../components/PageStatus';
 import './TenantAdminDashboard.css';
 
 const SUMMARY_CARDS = [
@@ -119,6 +120,8 @@ const getStatusClassName = (status) => {
 
 const TenantAdminDashboard = () => {
   const [activeItem, setActiveItem] = useState('dashboard');
+  // Local UI-preview state to test loading & error states without a backend
+  const [uiStatus, setUiStatus] = useState('ready');
 
   return (
     <div className="tenant-dashboard-shell">
@@ -146,7 +149,37 @@ const TenantAdminDashboard = () => {
             </p>
           </header>
 
-          {/* Summary KPI Cards */}
+          {/* Local UI Preview State Switcher (for testing loading/error states) */}
+          <div className="page-status-preview-bar" role="group" aria-label="Preview UI state">
+            <span className="page-status-preview-label">UI State:</span>
+            {['ready', 'loading', 'error'].map((stateOption) => (
+              <button
+                key={stateOption}
+                type="button"
+                className={`page-status-preview-btn ${
+                  uiStatus === stateOption ? 'page-status-preview-btn--active' : ''
+                }`}
+                aria-pressed={uiStatus === stateOption}
+                onClick={() => setUiStatus(stateOption)}
+              >
+                {stateOption.charAt(0).toUpperCase() + stateOption.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          {uiStatus !== 'ready' ? (
+            <PageStatus
+              status={uiStatus}
+              message={
+                uiStatus === 'loading'
+                  ? 'Loading workspace metrics and team overview…'
+                  : 'Unable to load Tenant Admin dashboard data. Please try again.'
+              }
+              onRetry={() => setUiStatus('ready')}
+            />
+          ) : (
+            <>
+              {/* Summary KPI Cards */}
           <section className="tenant-summary-grid" aria-label="Workspace summary metrics">
             {SUMMARY_CARDS.map((card) => (
               <article key={card.id} className="tenant-summary-card">
@@ -217,6 +250,8 @@ const TenantAdminDashboard = () => {
               </ul>
             </section>
           </div>
+            </>
+          )}
         </main>
       </div>
     </div>

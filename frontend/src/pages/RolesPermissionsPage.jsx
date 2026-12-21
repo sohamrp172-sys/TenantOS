@@ -10,6 +10,7 @@
 import { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
+import PageStatus from '../components/PageStatus';
 import './RolesPermissionsPage.css';
 
 const SUMMARY_CARDS = [
@@ -168,6 +169,8 @@ const INITIAL_ROLE_PERMISSIONS = {
 
 const RolesPermissionsPage = () => {
   const [activeItem, setActiveItem] = useState('roles');
+  // Local UI-preview state to test loading & error states without a backend
+  const [uiStatus, setUiStatus] = useState('ready');
   const [selectedRoleId, setSelectedRoleId] = useState('tenant-admin');
   const [rolePermissions, setRolePermissions] = useState(INITIAL_ROLE_PERMISSIONS);
   const [noticeMessage, setNoticeMessage] = useState('');
@@ -307,7 +310,37 @@ const RolesPermissionsPage = () => {
             </div>
           )}
 
-          {/* Summary KPI Cards */}
+          {/* Local UI Preview State Switcher (for testing loading/error states) */}
+          <div className="page-status-preview-bar" role="group" aria-label="Preview UI state">
+            <span className="page-status-preview-label">UI State:</span>
+            {['ready', 'loading', 'error'].map((stateOption) => (
+              <button
+                key={stateOption}
+                type="button"
+                className={`page-status-preview-btn ${
+                  uiStatus === stateOption ? 'page-status-preview-btn--active' : ''
+                }`}
+                aria-pressed={uiStatus === stateOption}
+                onClick={() => setUiStatus(stateOption)}
+              >
+                {stateOption.charAt(0).toUpperCase() + stateOption.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          {uiStatus !== 'ready' ? (
+            <PageStatus
+              status={uiStatus}
+              message={
+                uiStatus === 'loading'
+                  ? 'Loading roles and permission matrix…'
+                  : 'Unable to load roles and permissions. Please try again.'
+              }
+              onRetry={() => setUiStatus('ready')}
+            />
+          ) : (
+            <>
+              {/* Summary KPI Cards */}
           <section className="roles-summary-grid" aria-label="Role summary metrics">
             {SUMMARY_CARDS.map((card) => (
               <article key={card.id} className="roles-summary-card">
@@ -426,6 +459,8 @@ const RolesPermissionsPage = () => {
               </div>
             </section>
           </div>
+            </>
+          )}
         </main>
       </div>
 

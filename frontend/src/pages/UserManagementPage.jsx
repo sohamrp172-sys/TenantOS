@@ -10,6 +10,7 @@
 import { useState, useEffect } from 'react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
+import PageStatus from '../components/PageStatus';
 import './UserManagementPage.css';
 
 const PLACEHOLDER_USERS = [
@@ -78,6 +79,8 @@ const getStatusClassName = (status) => {
 
 const UserManagementPage = () => {
   const [activeItem, setActiveItem] = useState('users');
+  // Local UI-preview state to test loading & error states without a backend
+  const [uiStatus, setUiStatus] = useState('ready');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('All');
   const [noticeMessage, setNoticeMessage] = useState('');
@@ -262,7 +265,37 @@ const UserManagementPage = () => {
             </div>
           )}
 
-          {/* Summary KPI Cards */}
+          {/* Local UI Preview State Switcher (for testing loading/error states) */}
+          <div className="page-status-preview-bar" role="group" aria-label="Preview UI state">
+            <span className="page-status-preview-label">UI State:</span>
+            {['ready', 'loading', 'error'].map((stateOption) => (
+              <button
+                key={stateOption}
+                type="button"
+                className={`page-status-preview-btn ${
+                  uiStatus === stateOption ? 'page-status-preview-btn--active' : ''
+                }`}
+                aria-pressed={uiStatus === stateOption}
+                onClick={() => setUiStatus(stateOption)}
+              >
+                {stateOption.charAt(0).toUpperCase() + stateOption.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          {uiStatus !== 'ready' ? (
+            <PageStatus
+              status={uiStatus}
+              message={
+                uiStatus === 'loading'
+                  ? 'Loading workspace users…'
+                  : 'Unable to load workspace users. Please try again.'
+              }
+              onRetry={() => setUiStatus('ready')}
+            />
+          ) : (
+            <>
+              {/* Summary KPI Cards */}
           <section className="users-summary-grid" aria-label="User summary metrics">
             {summaryCards.map((card) => (
               <article key={card.id} className="users-summary-card">
@@ -363,6 +396,8 @@ const UserManagementPage = () => {
               </table>
             </div>
           </section>
+            </>
+          )}
         </main>
       </div>
 

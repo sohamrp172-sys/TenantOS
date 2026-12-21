@@ -1,0 +1,132 @@
+/*
+ * PageStatus.css
+ *
+ * Scoped loading spinner and error message styles for dashboard pages.
+ * Uses CSS variables from styles/global.css without full-viewport min-height
+ * so Navbar and Sidebar remain visible.
+ */
+
+.page-status {
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius, 8px);
+  box-shadow: var(--shadow, 0 1px 3px rgba(0, 0, 0, 0.1));
+  padding: 2.5rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 0.875rem;
+  min-height: 240px;
+}
+
+.page-status--error {
+  background-color: var(--color-error-bg, #fef2f2);
+  border-color: rgba(220, 38, 38, 0.25);
+}
+
+.page-status-spinner {
+  width: 38px;
+  height: 38px;
+  border: 4px solid var(--color-border, #e2e8f0);
+  border-top-color: var(--color-primary, #2563eb);
+  border-radius: 50%;
+  animation: pageStatusSpin 0.8s linear infinite;
+}
+
+@keyframes pageStatusSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.page-status-icon {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: rgba(220, 38, 38, 0.12);
+  color: var(--color-error, #dc2626);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.page-status-message {
+  font-size: 0.95rem;
+  font-weight: 500;
+  color: var(--color-text-muted, #64748b);
+  max-width: 460px;
+  line-height: 1.5;
+}
+
+.page-status--error .page-status-message {
+  color: var(--color-error, #dc2626);
+  font-weight: 600;
+}
+
+.page-status-retry-btn {
+  margin-top: 0.25rem;
+  padding: 0.55rem 1.15rem;
+  border: 1px solid var(--color-error, #dc2626);
+  border-radius: var(--radius, 8px);
+  background-color: var(--color-surface, #ffffff);
+  color: var(--color-error, #dc2626);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.page-status-retry-btn:hover {
+  background-color: var(--color-error, #dc2626);
+  color: #ffffff;
+}
+
+.page-status-retry-btn:focus-visible {
+  outline: 2px solid var(--color-error, #dc2626);
+  outline-offset: 2px;
+}
+
+/* ── Local UI Preview State Switcher (for testing without a backend) ──────── */
+.page-status-preview-bar {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.375rem;
+  margin-bottom: 1.25rem;
+  padding: 0.35rem 0.5rem;
+  background-color: var(--color-surface, #ffffff);
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: var(--radius, 8px);
+}
+
+.page-status-preview-label {
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: var(--color-text-muted, #64748b);
+  padding: 0 0.35rem;
+}
+
+.page-status-preview-btn {
+  padding: 0.3rem 0.65rem;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--color-text-muted, #64748b);
+  font-size: 0.775rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.page-status-preview-btn:hover {
+  background-color: var(--color-bg, #f8fafc);
+  color: var(--color-text, #1e293b);
+}
+
+.page-status-preview-btn--active {
+  background-color: var(--color-primary-light, #eff6ff);
+  color: var(--color-primary, #2563eb);
+  border-color: var(--color-border, #e2e8f0);
+}

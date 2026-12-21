@@ -9,6 +9,7 @@
 import { useState } from 'react';
 import Navbar from '../components/Navbar';
 import Sidebar from '../components/Sidebar';
+import PageStatus from '../components/PageStatus';
 import './BrandingSettingsPage.css';
 
 const DEFAULT_BRANDING = {
@@ -40,6 +41,8 @@ const isValidHttpUrl = (value) => {
 };
 
 const BrandingSettingsPage = () => {
+  // Local UI-preview state to test loading & error states without a backend
+  const [uiStatus, setUiStatus] = useState('ready');
   // Branding form state
   const [companyName, setCompanyName] = useState(DEFAULT_BRANDING.companyName);
   const [companyTagline, setCompanyTagline] = useState(DEFAULT_BRANDING.companyTagline);
@@ -194,7 +197,37 @@ const BrandingSettingsPage = () => {
             </div>
           )}
 
-          {/* Two-Column Branding Form & Live Preview */}
+          {/* Local UI Preview State Switcher (for testing loading/error states) */}
+          <div className="page-status-preview-bar" role="group" aria-label="Preview UI state">
+            <span className="page-status-preview-label">UI State:</span>
+            {['ready', 'loading', 'error'].map((stateOption) => (
+              <button
+                key={stateOption}
+                type="button"
+                className={`page-status-preview-btn ${
+                  uiStatus === stateOption ? 'page-status-preview-btn--active' : ''
+                }`}
+                aria-pressed={uiStatus === stateOption}
+                onClick={() => setUiStatus(stateOption)}
+              >
+                {stateOption.charAt(0).toUpperCase() + stateOption.slice(1)}
+              </button>
+            ))}
+          </div>
+
+          {uiStatus !== 'ready' ? (
+            <PageStatus
+              status={uiStatus}
+              message={
+                uiStatus === 'loading'
+                  ? 'Loading branding settings…'
+                  : 'Unable to load branding settings. Please try again.'
+              }
+              onRetry={() => setUiStatus('ready')}
+            />
+          ) : (
+            <>
+              {/* Two-Column Branding Form & Live Preview */}
           <div className="branding-workspace-grid">
             {/* Left Panel: Branding Form */}
             <section className="branding-panel" aria-label="Branding configuration form">
@@ -433,6 +466,8 @@ const BrandingSettingsPage = () => {
               </div>
             </section>
           </div>
+            </>
+          )}
         </main>
       </div>
     </div>
