@@ -13,7 +13,8 @@ import react from '@vitejs/plugin-react';
  *     2. The request reaches the backend with the correct Host header
  *        (e.g. abc.localhost:5173) so the tenant resolver can read it
  *
- * changeOrigin: true  – rewrites the Host header to match the target
+ * changeOrigin: false – preserves the original Host header so the
+ * backend tenant resolver can identify the requested subdomain.
  */
 export default defineConfig({
   plugins: [react()],
