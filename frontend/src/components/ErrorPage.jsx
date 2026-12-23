@@ -37,7 +37,15 @@ const errorDetails = {
 };
 
 const ErrorPage = ({ status = 500, message, errorType }) => {
-  const details = errorDetails[status] || errorDetails[500];
+  const baseDetails = errorDetails[status] || errorDetails[500];
+  const details =
+    status === 403 && errorType === 'Unauthorized'
+      ? {
+          ...baseDetails,
+          title: 'Access Denied',
+          hint: message || 'You do not have permission to access this page.',
+        }
+      : baseDetails;
 
   return (
     <div style={styles.container}>

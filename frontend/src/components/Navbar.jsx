@@ -14,6 +14,8 @@
  */
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../context/AuthContext';
 import './Navbar.css';
 
 /**
@@ -40,12 +42,29 @@ const Navbar = ({
 }) => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [imgError, setImgError] = useState(false);
+  const navigate = useNavigate();
+  const { user, logout } = useAuth();
+
+  // Prefer authenticated user details, falling back to props for standalone previews
+  const displayName = user?.name || username;
+  const displayRole = user?.role || role;
 
   const handleProfileToggle = () => {
     setIsMenuOpen((prev) => !prev);
     if (onProfileClick) {
       onProfileClick();
     }
+  };
+
+  const handleWorkspaceSettings = () => {
+    setIsMenuOpen(false);
+    navigate('/settings/branding');
+  };
+
+  const handleSignOut = () => {
+    setIsMenuOpen(false);
+    logout();
+    navigate('/login', { replace: true });
   };
 
   const showAvatarImage = avatarUrl && !imgError;
@@ -116,18 +135,18 @@ const Navbar = ({
                 {showAvatarImage ? (
                   <img
                     src={avatarUrl}
-                    alt={`${username} avatar`}
+                    alt={`${displayName} avatar`}
                     className="navbar-avatar-img"
                     onError={() => setImgError(true)}
                   />
                 ) : (
-                  <span>{getInitials(username)}</span>
+                  <span>{getInitials(displayName)}</span>
                 )}
               </div>
 
               <div className="navbar-user-info">
-                <span className="navbar-username">{username}</span>
-                <span className="navbar-role">{role}</span>
+                <span className="navbar-username">{displayName}</span>
+                <span className="navbar-role">{displayRole}</span>
               </div>
 
               {/* Dropdown chevron indicator */}
@@ -150,8 +169,8 @@ const Navbar = ({
             {isMenuOpen && (
               <div className="navbar-dropdown" role="menu">
                 <div className="navbar-dropdown-header">
-                  <div className="navbar-dropdown-name">{username}</div>
-                  <div className="navbar-dropdown-role">{role}</div>
+                  <div className="navbar-dropdown-name">{displayName}</div>
+                  <div className="navbar-dropdown-role">{displayRole}</div>
                 </div>
                 <button
                   type="button"
@@ -165,7 +184,7 @@ const Navbar = ({
                   type="button"
                   className="navbar-dropdown-item"
                   role="menuitem"
-                  onClick={() => setIsMenuOpen(false)}
+                  onClick={handleWorkspaceSettings}
                 >
                   Workspace Settings
                 </button>
@@ -173,7 +192,7 @@ const Navbar = ({
                   type="button"
                   className="navbar-dropdown-item navbar-dropdown-item--danger"
                   role="menuitem"
-                  onClick={() => setIsMenuOpen(false)}
+                  onClick={handleSignOut}
                 >
                   Sign out
                 </button>

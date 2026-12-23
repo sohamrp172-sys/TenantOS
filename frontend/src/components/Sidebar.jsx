@@ -9,12 +9,14 @@
  */
 
 import { useState, useEffect, useRef } from 'react';
+import { useNavigate } from 'react-router-dom';
 import './Sidebar.css';
 
 const MENU_ITEMS = [
   {
     id: 'dashboard',
     label: 'Dashboard',
+    path: '/dashboard',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="3" y="3" width="7" height="7" rx="1" />
@@ -27,6 +29,7 @@ const MENU_ITEMS = [
   {
     id: 'users',
     label: 'User Management',
+    path: '/users',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -39,6 +42,7 @@ const MENU_ITEMS = [
   {
     id: 'roles',
     label: 'Roles & Permissions',
+    path: '/roles',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
@@ -48,6 +52,7 @@ const MENU_ITEMS = [
   {
     id: 'billing',
     label: 'Usage & Billing',
+    path: '/billing',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
@@ -56,8 +61,20 @@ const MENU_ITEMS = [
     ),
   },
   {
+    id: 'invitations',
+    label: 'Invitations',
+    path: '/invitations',
+    icon: (
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
+        <polyline points="22,6 12,13 2,6" />
+      </svg>
+    ),
+  },
+  {
     id: 'settings',
     label: 'Settings',
+    path: '/settings/branding',
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3" />
@@ -69,6 +86,7 @@ const MENU_ITEMS = [
 
 const Sidebar = ({ activeItem = 'dashboard', onItemClick }) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const navigate = useNavigate();
   const menuButtonRef = useRef(null);
   const closeButtonRef = useRef(null);
   const wasMobileOpenRef = useRef(false);
@@ -94,9 +112,12 @@ const Sidebar = ({ activeItem = 'dashboard', onItemClick }) => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isMobileOpen]);
 
-  const handleSelect = (itemId) => {
+  const handleSelect = (item) => {
     if (onItemClick) {
-      onItemClick(itemId);
+      onItemClick(item.id);
+    }
+    if (item.path) {
+      navigate(item.path);
     }
     // Close the mobile drawer automatically after choosing a menu item
     setIsMobileOpen(false);
@@ -161,7 +182,7 @@ const Sidebar = ({ activeItem = 'dashboard', onItemClick }) => {
                   key={item.id}
                   type="button"
                   className={`sidebar-item ${isActive ? 'sidebar-item--active' : ''}`}
-                  onClick={() => handleSelect(item.id)}
+                  onClick={() => handleSelect(item)}
                   aria-current={isActive ? 'page' : undefined}
                 >
                   <span className="sidebar-item-icon">{item.icon}</span>

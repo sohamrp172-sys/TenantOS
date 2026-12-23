@@ -3,7 +3,7 @@
  *
  * The login screen for a tenant.
  * Displays the tenant's logo, company name, and primary color.
- * The form is a UI placeholder for now – authentication comes in Week 2.
+ * Connects to AuthContext for static mock authentication.
  *
  * Everything here is driven by the TenantContext:
  *   - Company name in the heading
@@ -13,20 +13,42 @@
  */
 
 import { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useTenant } from '../hooks/useTenant';
+import { useAuth, DEMO_USERS } from '../context/AuthContext';
 
 const LoginPage = () => {
   const { tenant } = useTenant();
+  const { login, isLoading } = useAuth();
+  const navigate = useNavigate();
+
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [errorMessage, setErrorMessage] = useState('');
 
   // tenant is guaranteed to be populated here because App.jsx
   // only renders LoginPage after loading is done and error is null.
 
   const handleSubmit = (e) => {
     e.preventDefault();
-    // Authentication logic goes here in Week 2
-    alert(`Login coming in Week 2!\n\nTenant: ${tenant.name}\nEmail: ${email}`);
+    setErrorMessage('');
+
+    const result = login(email, password);
+
+    if (!result.success) {
+      setErrorMessage(result.error || 'Invalid email or password.');
+      return;
+    }
+
+    const targetPath =
+      result.user.role === 'Super Admin' ? '/super-admin' : '/dashboard';
+    navigate(targetPath, { replace: true });
+  };
+
+  const handleFillDemoAccount = (demoUser) => {
+    setEmail(demoUser.email);
+    setPassword(demoUser.password);
+    setErrorMessage('');
   };
 
   return (
@@ -57,7 +79,13 @@ const LoginPage = () => {
         <p style={styles.subheading}>Sign in to your account</p>
 
         {/* ── Form ───────────────────────────────────────────────────────── */}
-        <form onSubmit={handleSubmit} style={styles.form}>
+        <form onSubmit={handleSubmit} style={styles.form} noValidate>
+          {errorMessage && (
+            <div style={styles.errorBox} role="alert">
+              {errorMessage}
+            </div>
+          )}
+
           <div style={styles.field}>
             <label htmlFor="email" style={styles.label}>
               Email address
@@ -68,7 +96,10 @@ const LoginPage = () => {
               autoComplete="email"
               required
               value={email}
-              onChange={(e) => setEmail(e.target.value)}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                if (errorMessage) setErrorMessage('');
+              }}
               style={styles.input}
               placeholder="you@company.com"
             />
@@ -84,16 +115,45 @@ const LoginPage = () => {
               autoComplete="current-password"
               required
               value={password}
-              onChange={(e) => setPassword(e.target.value)}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (errorMessage) setErrorMessage('');
+              }}
               style={styles.input}
               placeholder="••••••••"
             />
           </div>
 
-          <button type="submit" className="btn-primary" style={styles.button}>
-            Sign in
+          <button
+            type="submit"
+            className="btn-primary"
+            style={{
+              ...styles.button,
+              ...(isLoading ? styles.buttonDisabled : {}),
+            }}
+            disabled={isLoading}
+          >
+            {isLoading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+
+        {/* ── Demo Credentials Helper ────────────────────────────────────── */}
+        <div style={styles.demoBox} aria-label="Demo login credentials">
+          <p style={styles.demoTitle}>Demo Accounts (password: password123)</p>
+          <div style={styles.demoList}>
+            {DEMO_USERS.map((demoUser) => (
+              <button
+                key={demoUser.id}
+                type="button"
+                style={styles.demoItemBtn}
+                onClick={() => handleFillDemoAccount(demoUser)}
+              >
+                <span style={styles.demoRole}>{demoUser.role}</span>
+                <span style={styles.demoEmail}>{demoUser.email}</span>
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* ── Footer note ────────────────────────────────────────────────── */}
         <p style={styles.footer}>
@@ -187,6 +247,59 @@ const styles = {
     marginTop: '0.5rem',
     width: '100%',
     padding: '0.75rem',
+  },
+  buttonDisabled: {
+    opacity: 0.7,
+    cursor: 'not-allowed',
+  },
+  errorBox: {
+    padding: '0.65rem 0.85rem',
+    backgroundColor: 'var(--color-error-bg)',
+    color: 'var(--color-error)',
+    border: '1px solid rgba(220, 38, 38, 0.25)',
+    borderRadius: 'var(--radius)',
+    fontSize: '0.85rem',
+    fontWeight: '500',
+  },
+  demoBox: {
+    marginTop: '1.25rem',
+    padding: '0.85rem',
+    backgroundColor: 'var(--color-bg)',
+    border: '1px solid var(--color-border)',
+    borderRadius: 'var(--radius)',
+    textAlign: 'left',
+  },
+  demoTitle: {
+    fontSize: '0.75rem',
+    fontWeight: '700',
+    color: 'var(--color-text-muted)',
+    marginBottom: '0.5rem',
+  },
+  demoList: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '0.35rem',
+  },
+  demoItemBtn: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '0.5rem',
+    width: '100%',
+    padding: '0.4rem 0.55rem',
+    backgroundColor: 'var(--color-surface)',
+    border: '1px solid var(--color-border)',
+    borderRadius: '6px',
+    cursor: 'pointer',
+    fontSize: '0.775rem',
+    textAlign: 'left',
+  },
+  demoRole: {
+    fontWeight: '600',
+    color: 'var(--color-text)',
+  },
+  demoEmail: {
+    color: 'var(--color-text-muted)',
   },
   footer: {
     marginTop: '1.5rem',
