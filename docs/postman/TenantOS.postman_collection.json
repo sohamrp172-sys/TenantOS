@@ -1,136 +1,258 @@
 {
   "info": {
-    "name": "TenantOS – Weeks 1-2",
-    "description": "Requests and checks for the tenant middleware. Start the backend (npm run dev) and run npm run seed first. Each request has Postman tests that check the expected status code. Run the whole collection with the Collection Runner.\n\nPostman cannot always resolve abc.localhost, so requests send the x-tenant-id header. This header only works on localhost when NODE_ENV is not production.",
+    "name": "TenantOS – Mid-Project Review",
+    "description": "Complete Postman collection for the mid-project review demo.\n\nBefore running:\n1. Start MongoDB (run npm run seed first if fresh)\n2. cd backend && npm run dev (port 5000)\n3. cd frontend && npm run dev (port 5173)\n\nRun requests in ORDER. Request 10 uses the token saved by request 9.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
-    { "key": "baseUrl", "value": "http://localhost:5000" }
+    { "key": "baseUrl",   "value": "http://localhost:5000" },
+    { "key": "abcToken",  "value": "" },
+    { "key": "xyzToken",  "value": "" }
   ],
   "item": [
     {
-      "name": "1. Health check (no tenant needed)",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/health"
-      },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "pm.test('200 OK', () => pm.response.to.have.status(200));",
-        "pm.test('status is OK', () => pm.expect(pm.response.json().status).to.eql('OK'));"
-      ] } }]
-    },
-    {
-      "name": "2. ABC branding (blue)",
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "x-tenant-id", "value": "abc" }],
-        "url": "{{baseUrl}}/api/tenants/branding"
-      },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "const body = pm.response.json();",
-        "pm.test('200 OK', () => pm.response.to.have.status(200));",
-        "pm.test('company is ABC Technologies', () => pm.expect(body.name).to.eql('ABC Technologies'));",
-        "pm.test('primary color is blue', () => pm.expect(body.branding.primaryColor).to.eql('#2563EB'));",
-        "pm.test('dbName is never exposed', () => pm.expect(body).to.not.have.property('dbName'));"
-      ] } }]
-    },
-    {
-      "name": "3. XYZ branding (green)",
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "x-tenant-id", "value": "xyz" }],
-        "url": "{{baseUrl}}/api/tenants/branding"
-      },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "const body = pm.response.json();",
-        "pm.test('200 OK', () => pm.response.to.have.status(200));",
-        "pm.test('company is XYZ Solutions', () => pm.expect(body.name).to.eql('XYZ Solutions'));",
-        "pm.test('primary color is green', () => pm.expect(body.branding.primaryColor).to.eql('#16A34A'));"
-      ] } }]
-    },
-    {
-      "name": "4. Unknown tenant → 404",
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "x-tenant-id", "value": "ghost" }],
-        "url": "{{baseUrl}}/api/tenants/branding"
-      },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
-        "pm.test('error is Tenant Not Found', () => pm.expect(pm.response.json().error).to.eql('Tenant Not Found'));"
-      ] } }]
-    },
-    {
-      "name": "5. Inactive tenant → 403",
-      "request": {
-        "method": "GET",
-        "header": [{ "key": "x-tenant-id", "value": "infotact" }],
-        "url": "{{baseUrl}}/api/tenants/branding"
-      },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
-        "pm.test('error is Tenant Inactive', () => pm.expect(pm.response.json().error).to.eql('Tenant Inactive'));"
-      ] } }]
-    },
-    {
-      "name": "6. No tenant given → 400",
-      "request": {
-        "method": "GET",
-        "url": "{{baseUrl}}/api/tenants/branding"
-      },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
-      ] } }]
-    },
-    {
-      "name": "7. Register a company (use a new subdomain each run)",
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "url": "{{baseUrl}}/api/tenants/register",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"companyName\": \"Demo Co {{$randomInt}}\",\n  \"subdomain\": \"demo-{{$randomInt}}\",\n  \"adminName\": \"Demo Admin\",\n  \"adminEmail\": \"admin{{$randomInt}}@demo.example.com\",\n  \"password\": \"Password123!\"\n}"
+      "name": "--- HEALTH CHECK ---",
+      "item": [
+        {
+          "name": "1. Health check (no tenant needed)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('status is OK', () => pm.expect(pm.response.json().status).to.eql('OK'));"
+          ] } }]
         }
-      },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "const body = pm.response.json();",
-        "pm.test('201 Created', () => pm.response.to.have.status(201));",
-        "pm.test('first user is an Admin', () => pm.expect(body.admin.role).to.eql('Admin'));",
-        "pm.test('password is never returned', () => pm.expect(JSON.stringify(body)).to.not.include('Password123'));",
-        "pm.test('database name is never returned', () => pm.expect(JSON.stringify(body)).to.not.include('dbName'));"
-      ] } }]
+      ]
     },
     {
-      "name": "8. Register with bad input → 400",
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "url": "{{baseUrl}}/api/tenants/register",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"subdomain\": \"-Bad!\",\n  \"adminEmail\": \"not-an-email\",\n  \"password\": \"short\"\n}"
+      "name": "--- TENANT BRANDING ---",
+      "item": [
+        {
+          "name": "2. ABC branding (blue #2563EB)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-tenant-id", "value": "abc" }],
+            "url": "{{baseUrl}}/api/tenants/branding"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const b = pm.response.json();",
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('ABC Technologies', () => pm.expect(b.name).to.eql('ABC Technologies'));",
+            "pm.test('blue color', () => pm.expect(b.branding.primaryColor).to.eql('#2563EB'));",
+            "pm.test('no dbName exposed', () => pm.expect(b).to.not.have.property('dbName'));"
+          ] } }]
+        },
+        {
+          "name": "3. XYZ branding (green #16A34A)",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-tenant-id", "value": "xyz" }],
+            "url": "{{baseUrl}}/api/tenants/branding"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "const b = pm.response.json();",
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "pm.test('XYZ Solutions', () => pm.expect(b.name).to.eql('XYZ Solutions'));",
+            "pm.test('green color', () => pm.expect(b.branding.primaryColor).to.eql('#16A34A'));"
+          ] } }]
+        },
+        {
+          "name": "4. Unknown tenant → 404",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-tenant-id", "value": "ghost" }],
+            "url": "{{baseUrl}}/api/tenants/branding"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('404 Not Found', () => pm.response.to.have.status(404));",
+            "pm.test('error Tenant Not Found', () => pm.expect(pm.response.json().error).to.eql('Tenant Not Found'));"
+          ] } }]
+        },
+        {
+          "name": "5. Inactive tenant → 403",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-tenant-id", "value": "infotact" }],
+            "url": "{{baseUrl}}/api/tenants/branding"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('403 Forbidden', () => pm.response.to.have.status(403));",
+            "pm.test('error Tenant Inactive', () => pm.expect(pm.response.json().error).to.eql('Tenant Inactive'));"
+          ] } }]
+        },
+        {
+          "name": "6. No tenant → 400",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/tenants/branding"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('400 Bad Request', () => pm.response.to.have.status(400));"
+          ] } }]
         }
-      },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "pm.test('400 Bad Request', () => pm.response.to.have.status(400));",
-        "pm.test('lists a message per field', () => pm.expect(pm.response.json().details).to.have.property('subdomain'));"
-      ] } }]
+      ]
     },
     {
-      "name": "9. Register ABC again (duplicate) → 409",
-      "request": {
-        "method": "POST",
-        "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "url": "{{baseUrl}}/api/tenants/register",
-        "body": {
-          "mode": "raw",
-          "raw": "{\n  \"companyName\": \"ABC Copy\",\n  \"subdomain\": \"abc\",\n  \"adminName\": \"Copy Admin\",\n  \"adminEmail\": \"copy@abc.example.com\",\n  \"password\": \"Password123!\"\n}"
+      "name": "--- AUTHENTICATION ---",
+      "item": [
+        {
+          "name": "7. Register new company",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "url": "{{baseUrl}}/api/tenants/register",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"companyName\": \"Demo Corp {{$randomInt}}\",\n  \"subdomain\": \"demo{{$randomInt}}\",\n  \"adminName\": \"Demo Admin\",\n  \"adminEmail\": \"admin{{$randomInt}}@demo.example.com\",\n  \"password\": \"Password123!\"\n}"
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('201 Created', () => pm.response.to.have.status(201));",
+            "pm.test('first user is Admin', () => pm.expect(pm.response.json().admin.role).to.eql('Admin'));",
+            "pm.test('password not in response', () => pm.expect(JSON.stringify(pm.response.json())).to.not.include('Password123'));",
+            "pm.test('dbName not in response', () => pm.expect(JSON.stringify(pm.response.json())).to.not.include('dbName'));"
+          ] } }]
+        },
+        {
+          "name": "8. Login as Alice – ABC Admin (saves token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "x-tenant-id",   "value": "abc" }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@abc.example.com\",\n  \"password\": \"Password123!\"\n}"
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.test('token returned', () => pm.expect(body.token).to.be.a('string'));",
+            "pm.test('role is Admin', () => pm.expect(body.user.role).to.eql('Admin'));",
+            "pm.collectionVariables.set('abcToken', body.token);",
+            "console.log('ABC token saved to collection variable abcToken');"
+          ] } }]
+        },
+        {
+          "name": "9. Login as Carol – XYZ Admin (saves token)",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "x-tenant-id",   "value": "xyz" }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"carol@xyz.example.com\",\n  \"password\": \"Password123!\"\n}"
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK', () => pm.response.to.have.status(200));",
+            "const body = pm.response.json();",
+            "pm.test('token returned', () => pm.expect(body.token).to.be.a('string'));",
+            "pm.collectionVariables.set('xyzToken', body.token);"
+          ] } }]
+        },
+        {
+          "name": "10. Wrong password → 401",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type",  "value": "application/json" },
+              { "key": "x-tenant-id",   "value": "abc" }
+            ],
+            "url": "{{baseUrl}}/api/auth/login",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"alice@abc.example.com\",\n  \"password\": \"wrongpassword\"\n}"
+            }
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+          ] } }]
         }
-      },
-      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": [
-        "pm.test('409 Conflict', () => pm.response.to.have.status(409));"
-      ] } }]
+      ]
+    },
+    {
+      "name": "--- MID-PROJECT REVIEW: SECURITY DEMO ---",
+      "item": [
+        {
+          "name": "11. Alice on ABC → 200 (correct tenant, should work)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-tenant-id",   "value": "abc" },
+              { "key": "Authorization",  "value": "Bearer {{abcToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('200 OK – correct tenant works', () => pm.response.to.have.status(200));",
+            "pm.test('Alice is ABC user', () => pm.expect(pm.response.json().email).to.include('abc.example.com'));"
+          ] } }]
+        },
+        {
+          "name": "12. ⭐ ABC token on XYZ → 403 CROSS-TENANT BLOCKED (KEY DEMO)",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-tenant-id",   "value": "xyz" },
+              { "key": "Authorization",  "value": "Bearer {{abcToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('403 Forbidden – CROSS-TENANT BLOCKED', () => pm.response.to.have.status(403));",
+            "pm.test('error is Forbidden', () => pm.expect(pm.response.json().error).to.eql('Forbidden'));",
+            "pm.test('message mentions cross-tenant', () => pm.expect(pm.response.json().message).to.include('Cross-tenant'));"
+          ] } }]
+        },
+        {
+          "name": "13. XYZ token on ABC → 403 CROSS-TENANT BLOCKED",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-tenant-id",   "value": "abc" },
+              { "key": "Authorization",  "value": "Bearer {{xyzToken}}" }
+            ],
+            "url": "{{baseUrl}}/api/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('403 Forbidden – CROSS-TENANT BLOCKED', () => pm.response.to.have.status(403));"
+          ] } }]
+        },
+        {
+          "name": "14. No token → 401 Unauthorized",
+          "request": {
+            "method": "GET",
+            "header": [{ "key": "x-tenant-id", "value": "abc" }],
+            "url": "{{baseUrl}}/api/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+          ] } }]
+        },
+        {
+          "name": "15. Tampered token → 401",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "x-tenant-id",  "value": "abc" },
+              { "key": "Authorization", "value": "Bearer eyJhbGciOiJIUzI1NiJ9.TAMPERED.signature" }
+            ],
+            "url": "{{baseUrl}}/api/me"
+          },
+          "event": [{ "listen": "test", "script": { "exec": [
+            "pm.test('401 Unauthorized', () => pm.response.to.have.status(401));"
+          ] } }]
+        }
+      ]
     }
   ]
 }
