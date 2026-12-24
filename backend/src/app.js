@@ -15,6 +15,7 @@
 const express = require('express');
 const cors = require('cors');
 const tenantResolver = require('./middleware/tenantResolver');
+const authMiddleware = require('./middleware/authMiddleware');
 const createRequestLogger = require('./middleware/requestLogger');
 const tenantRoutes = require('./routes/tenantRoutes');
 const { getTenantBranding } = require('./controllers/tenantController');
@@ -54,6 +55,12 @@ app.use('/api/tenants', tenantRoutes);
 
 // ── Tenant-scoped routes ─────────────────────────────────────────────────────
 app.get('/api/tenant/info', tenantResolver, getTenantBranding);
+
+// Protected test route — used by the cross-tenant security tests and the
+// mid-project demo. Returns the current user's profile from their tenant DB.
+app.get('/api/me', tenantResolver, authMiddleware, (req, res) => {
+  res.json({ id: req.user.id, email: req.user.email, role: req.user.role, tenantId: req.user.tenantId });
+});
 
 // Any other /api route must belong to a valid tenant before anything else runs.
 app.use('/api', tenantResolver);
