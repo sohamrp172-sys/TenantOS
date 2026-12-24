@@ -13,6 +13,7 @@ app.get("/", (req, res) => {
         status: "Running"
     });
 });
+
 app.use("/api/auth", authRoutes);
 
 module.exports = app;

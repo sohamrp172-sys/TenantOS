@@ -1,6 +1,6 @@
 const jwt = require("jsonwebtoken");
 
-const authMiddleware = (req, res, next) => {
+const authMiddleware = async (req, res, next) => {
     try {
         const authHeader = req.headers.authorization;
 
@@ -13,27 +13,65 @@ const authMiddleware = (req, res, next) => {
 
         const token = authHeader.split(" ")[1];
 
+        if (!process.env.JWT_SECRET) {
+            throw new Error("JWT_SECRET is missing");
+        }
+
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
 
-        req.user = decoded;
-        
-if (
-    req.tenant &&
-    req.user.tenantId &&
-    req.tenant._id.toString() !== req.user.tenantId.toString()
-) {
-    return res.status(403).json({
-        success: false,
-        message: "Access denied. Cross-tenant access is forbidden."
-    });
-}
+        if (!req.tenant || !req.tenantDb) {
+            return res.status(403).json({
+                success: false,
+                message: "Tenant context missing"
+            });
+        }
+
+        // Token must belong to the resolved tenant
+        if (
+            !decoded.tenantId ||
+            decoded.tenantId.toString() !== req.tenant._id.toString()
+        ) {
+            return res.status(403).json({
+                success: false,
+                message: "Cross-tenant access forbidden"
+            });
+        }
+
+        // Find user inside the current tenant's database
+        const User = req.tenantDb.model("User");
+
+        const user = await User.findById(decoded.id);
+
+        if (!user) {
+            return res.status(401).json({
+                success: false,
+                message: "User no longer exists"
+            });
+        }
+
+        req.user = {
+            id: user._id,
+            email: user.email,
+            roleId: user.roleId,
+            tenantId: req.tenant._id
+        };
 
         next();
 
     } catch (error) {
-        return res.status(401).json({
+        if (error.name === "JsonWebTokenError" ||
+            error.name === "TokenExpiredError") {
+            return res.status(401).json({
+                success: false,
+                message: "Invalid or expired token"
+            });
+        }
+
+        console.error(error);
+
+        return res.status(500).json({
             success: false,
-            message: "Invalid or expired token"
+            message: "Authentication failed"
         });
     }
 };

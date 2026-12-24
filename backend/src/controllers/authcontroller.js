@@ -1,21 +1,62 @@
-const User = require('../models/User');
-const bcrypt = require('bcryptjs');
-const jwt = require('jsonwebtoken');
+
+const bcrypt = require("bcryptjs");
+const jwt = require("jsonwebtoken");
+
+
 
 const registerUser = async (req, res) => {
     try {
-        const { name, email, password, tenantId } = req.body;
+        const { name, email, password } = req.body;
+        
 
-        if (!name || !email || !password || !tenantId) {
+        
+        if (!name || !email || !password) {
             return res.status(400).json({
                 success: false,
                 message: "All fields are required"
             });
         }
 
-        const normalizedEmail = email.trim().toLowerCase();
+        if ( typeof name !== "string" ||
+            typeof email !== "string" ||
+            typeof password !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid input format"
+            });
+        }
 
-        const existingUser = await User.findOne({ email: normalizedEmail });
+        if (password.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: "Password must be at least 8 characters long"
+            });
+        }
+
+        if (!req.tenant || !req.tenantDb) {
+            return res.status(500).json({
+                success: false,
+                message: "Tenant database not connected"
+            });
+        }
+
+        const User = req.tenantDb.model("User");
+        const Role = req.tenantDb.model("Role");
+
+        const normalizedEmail = email.trim().toLowerCase();
+        const normalizedName = name.trim();
+
+        if (!normalizedName || !normalizedEmail) {
+            return res.status(400).json({
+                success: false,
+                message: "Name and email cannot be empty"
+            });
+        }
+
+
+        const existingUser = await User.findOne({
+            email: normalizedEmail
+        });
 
         if (existingUser) {
             return res.status(409).json({
@@ -24,48 +65,93 @@ const registerUser = async (req, res) => {
             });
         }
 
-        const newUser = await User.create({
-            name,
-            email: normalizedEmail,
-            password,
-            tenantId
+        // Assign default Viewer role
+        const defaultRole = await Role.findOne({
+            name: "Viewer"
         });
 
-        res.status(201).json({
+        if (!defaultRole) {
+            return res.status(500).json({
+                success: false,
+                message: "Default role not found"
+            });
+        }
+
+        // Hash password
+        const passwordHash = await bcrypt.hash(password, 10);
+
+        // Create user
+        const newUser = await User.create({
+            name: normalizedName,
+            email: normalizedEmail,
+            passwordHash,
+            roleId: defaultRole._id
+        });
+
+        return res.status(201).json({
             success: true,
             message: "User registered successfully",
             user: {
                 id: newUser._id,
                 name: newUser.name,
                 email: newUser.email,
-                role: newUser.role
+                role: defaultRole.name
             }
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("Register Error:", error);
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
-            message: "Internal Server Error"
+            message: "Registration failed"
         });
     }
 };
 
+
+// ================= LOGIN USER =================
+
 const loginUser = async (req, res) => {
     try {
-        const { email, password, tenantId } = req.body;
+        const { email, password } = req.body;
 
-        if (!email || !password || !tenantId) {
+        // Validate input
+        if (!email || !password) {
             return res.status(400).json({
                 success: false,
-                message: "Email, password and tenantId are required"
+                message: "Email and password are required"
             });
         }
 
+        if (typeof email !== "string" ||
+            typeof password !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid input format"
+            });
+        }
+
+        if (!req.tenant || !req.tenantDb) {
+            return res.status(500).json({
+                success: false,
+                message: "Tenant context missing"
+            });
+        }
+
+        if (!process.env.JWT_SECRET) {
+            throw new Error("JWT_SECRET is missing");
+        }
+
+        const User = req.tenantDb.model("User");
+        const Role = req.tenantDb.model("Role");
+
         const normalizedEmail = email.trim().toLowerCase();
 
-        const user = await User.findOne({ email: normalizedEmail });
+        // Find user
+        const user = await User.findOne({
+            email: normalizedEmail
+        }).select("+passwordHash");
 
         if (!user) {
             return res.status(401).json({
@@ -74,22 +160,11 @@ const loginUser = async (req, res) => {
             });
         }
 
-        // Day 12: Cross-Tenant Login Security
-        if (user.tenantId.toString() !== tenantId.toString()) {
-            return res.status(403).json({
-                success: false,
-                message: "Login denied. You do not belong to this organization."
-            });
-        }
-
-        if (!user.isActive) {
-            return res.status(403).json({
-                success: false,
-                message: "Account is inactive"
-            });
-        }
-
-        const isMatch = await bcrypt.compare(password, user.password);
+        // Compare password
+        const isMatch = await bcrypt.compare(
+            password,
+            user.passwordHash
+        );
 
         if (!isMatch) {
             return res.status(401).json({
@@ -98,16 +173,21 @@ const loginUser = async (req, res) => {
             });
         }
 
-        if (!process.env.JWT_SECRET) {
-            throw new Error("JWT_SECRET is missing");
+        // Find user's role
+        const role = await Role.findById(user.roleId);
+
+        if (!role) {
+            return res.status(403).json({
+                success: false,
+                message: "User role not found"
+            });
         }
 
+        // Generate JWT
         const token = jwt.sign(
             {
                 id: user._id,
-                email: user.email,
-                role: user.role,
-                tenantId: user.tenantId
+                tenantId: req.tenant._id
             },
             process.env.JWT_SECRET,
             {
@@ -115,7 +195,8 @@ const loginUser = async (req, res) => {
             }
         );
 
-        res.status(200).json({
+        // Send response
+        return res.status(200).json({
             success: true,
             message: "Login successful",
             token,
@@ -123,18 +204,25 @@ const loginUser = async (req, res) => {
                 id: user._id,
                 name: user.name,
                 email: user.email,
-                role: user.role
+                role: role.name,
+                permissions: role.permissions
             }
         });
 
     } catch (error) {
-        console.error(error);
+        console.error("Login Error:", error);
 
-        res.status(500).json({
+        return res.status(500).json({
             success: false,
-            message: "Internal Server Error"
+            message: "Login failed"
         });
     }
 };
 
-module.exports = { registerUser, loginUser };
+
+// ================= EXPORT =================
+
+module.exports = {
+    registerUser,
+    loginUser
+};
