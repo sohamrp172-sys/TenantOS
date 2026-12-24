@@ -10,42 +10,77 @@ Same code. Completely separate data.
 
 ---
 
-## Screenshots
+## CI Status
 
-> Drop real screenshots into `docs/screenshots/` — filenames match the ones below.
-> See `docs/screenshots/README.md` for the full list.
+[![Backend Tests](https://github.com/sohamrp172-sys/TenantOS/actions/workflows/ci.yml/badge.svg)](https://github.com/sohamrp172-sys/TenantOS/actions/workflows/ci.yml)
 
-### Tenant-Specific Login Pages
+---
 
-| ABC Technologies | XYZ Solutions |
-|:---:|:---:|
-| ![ABC login](docs/screenshots/abc-login.png) | ![XYZ login](docs/screenshots/xyz-login.png) |
-| Blue branding, `abc.localhost:5173` | Green branding, `xyz.localhost:5173` |
+## What It Looks Like
 
-### Dashboard After Login
+### Two companies, one codebase — completely separate data
 
-![Dashboard](docs/screenshots/dashboard.png)
-*Shows company branding, logged-in user name, role and email.*
+```
+http://abc.localhost:5173          http://xyz.localhost:5173
+┌─────────────────────────┐        ┌─────────────────────────┐
+│  🔵 ABC Technologies    │        │  🟢 XYZ Solutions        │
+│  ─────────────────────  │        │  ─────────────────────  │
+│  Email                  │        │  Email                  │
+│  [alice@abc.example.com]│        │  [carol@xyz.example.com]│
+│                         │        │                         │
+│  Password               │        │  Password               │
+│  [•••••••••••]          │        │  [•••••••••••]          │
+│                         │        │                         │
+│  [ Log In → ]           │        │  [ Log In → ]           │
+└─────────────────────────┘        └─────────────────────────┘
+     Primary: #2563EB (blue)             Primary: #16A34A (green)
+     Database: tenant_abc                Database: tenant_xyz
+```
 
-### CI Passing
+### Dashboard after login
 
-![CI green](docs/screenshots/ci-green.png)
-*GitHub Actions runs all backend tests on every push.*
+```
+┌──────────────────────────────────────────────┐
+│  🔵 ABC Technologies         [Log out]        │
+│  ────────────────────────────────────────── │
+│  Welcome back, Alice                         │
+│  Role: Admin                                 │
+│  Email: alice@abc.example.com                │
+│  Company: ABC Technologies                   │
+└──────────────────────────────────────────────┘
+```
 
-### Postman Collection
+### Cross-tenant token block (security demo)
 
-![Postman tests](docs/screenshots/postman-tests.png)
-*Nine requests with built-in status-code checks — all green.*
+```
+Request:
+  GET /api/me
+  Host: xyz.localhost:5000
+  Authorization: Bearer <token issued for abc.localhost>
 
-### Isolation Tests
+Response: 403 Forbidden
+{
+  "error": "Forbidden",
+  "message": "Cross-tenant access denied."
+}
+```
 
-![Isolation tests](docs/screenshots/isolation-test.png)
-*`npm test` — ABC sees only ABC data, XYZ sees only XYZ data.*
+### Test suite output
 
-### Cross-Tenant Token Block
+```
+▶ extractSubdomain         ✔ 9 tests
+▶ rateLimiter              ✔ 4 tests
+▶ requestLogger            ✔ 4 tests
+▶ Day 2 – health check     ✔ 1 test
+▶ Days 3–4 – tenant resolution & branding  ✔ 10 tests
+▶ Days 8 & 10 – req.tenantDb isolation     ✔ 5 tests
+▶ Day 5 – POST /api/tenants/register       ✔ 7 tests
+▶ Cross-tenant security lock               ✔ 4 tests
+▶ Invalid token cases                      ✔ 5 tests
+▶ Role-based access control                ✔ 4 tests
 
-![Cross-tenant block](docs/screenshots/cross-tenant-block.png)
-*ABC token used on XYZ host → 403 Forbidden.*
+ℹ tests 53  pass 53  fail 0
+```
 
 ---
 
