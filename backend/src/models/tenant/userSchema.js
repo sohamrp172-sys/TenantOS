@@ -25,7 +25,7 @@ const userSchema = new mongoose.Schema(
       lowercase: true,
       trim: true,
     },
-    password: { type: String, required: true }, // stored as a bcrypt hash
+    password: { type: String, required: true, select: false }, // hidden from all queries by default; use .select('+password') in login
     role: { type: String, enum: ROLES, default: 'Viewer' },
     // The tenant's _id from the master DB. Auth middleware compares this
     // with req.tenant._id to block cross-tenant tokens.

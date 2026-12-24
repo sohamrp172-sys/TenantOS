@@ -20,6 +20,8 @@ const createRequestLogger = require('./middleware/requestLogger');
 const tenantRoutes = require('./routes/tenantRoutes');
 const { getTenantBranding } = require('./controllers/tenantController');
 
+const authRoutes    = require('./routes/authRoutes');
+
 const app = express();
 
 // One log line per request (method, path, status, time, tenant). No bodies or headers.
@@ -52,6 +54,7 @@ app.get('/api/health', (req, res) => {
 });
 
 app.use('/api/tenants', tenantRoutes);
+app.use('/api/auth',   authRoutes);
 
 // ── Tenant-scoped routes ─────────────────────────────────────────────────────
 app.get('/api/tenant/info', tenantResolver, getTenantBranding);
