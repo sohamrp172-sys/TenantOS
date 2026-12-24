@@ -1,14 +1,8 @@
 /**
- * main.jsx
+ * main.jsx  –  entry point
  *
- * The entry point React renders into the <div id="root"> in index.html.
- *
- * TenantProvider wraps the entire app so that every component can access
- * the current tenant via useTenant() without prop drilling.
- *
- * Order of wrappers (outermost first):
- *   TenantProvider  → fetches tenant, provides context
- *     App           → reads context, renders correct page
+ * TenantProvider wraps everything so branding is available immediately.
+ * AuthProvider is inside App so it has access to the router.
  */
 
 import { StrictMode } from 'react';
