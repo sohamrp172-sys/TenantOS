@@ -1,42 +1,104 @@
 /**
  * App.jsx
  *
- * Root component.
- * - Loading/error states handled by TenantContext (already in main.jsx)
- * - AuthProvider wraps all routes so every page can call useAuth()
- * - ProtectedRoute blocks unauthenticated users from /dashboard and /admin
+ * Root component. Handles tenant loading/error states, then renders
+ * all routes guarded by authentication and role checks.
  *
- * Route layout:
- *   /           → redirects to /login
- *   /login      → LoginPage  (public)
- *   /dashboard  → DashboardPage (protected)
- *   /admin      → SuperAdminDashboard (protected) — Deepak's branch
- *   *           → redirects to /login
+ * Route map:
+ *   /                    → redirect to /login
+ *   /login               → LoginPage (public)
+ *   /dashboard           → DashboardPage (any authenticated user)
+ *   /super-admin         → SuperAdminDashboard (Super Admin only)
+ *   /users               → UserManagementPage (Admin, Manager)
+ *   /invitations         → InvitationsPage (Admin, Manager)
+ *   /roles               → RolesPermissionsPage (Admin)
+ *   /billing             → UsageBillingPage (Admin)
+ *   /settings/branding   → BrandingSettingsPage (Admin)
+ *   /unauthorized        → 403 error page
+ *   *                    → redirect to /login
  */
 
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider } from './context/AuthContext';
+import { AuthProvider, useAuth } from './context/AuthContext';
 import { useTenant } from './hooks/useTenant';
-import LoginPage     from './pages/LoginPage';
-import DashboardPage from './pages/DashboardPage';
-import ErrorPage     from './components/ErrorPage';
-import ProtectedRoute from './components/ProtectedRoute';
+import LoginPage            from './pages/LoginPage';
+import DashboardPage        from './pages/DashboardPage';
+import ErrorPage            from './components/ErrorPage';
+import ProtectedRoute       from './components/ProtectedRoute';
+import SuperAdminDashboard  from './pages/SuperAdminDashboard';
+import TenantAdminDashboard from './pages/TenantAdminDashboard';
+import UserManagementPage   from './pages/UserManagementPage';
+import RolesPermissionsPage from './pages/RolesPermissionsPage';
+import UsageBillingPage     from './pages/UsageBillingPage';
+import InvitationsPage      from './pages/InvitationsPage';
+import BrandingSettingsPage from './pages/BrandingSettingsPage';
 
-// SuperAdminDashboard lives in Deepak's branch.
-// Use a stub until that branch is merged so the app doesn't crash.
-let SuperAdminDashboard;
-try {
-  SuperAdminDashboard = require('./pages/SuperAdminDashboard').default;
-} catch {
-  SuperAdminDashboard = () => (
-    <div style={{ padding: '2rem' }}>
-      Super Admin Dashboard – merging from Deepak's branch in Week 3
-    </div>
+const AppRoutes = () => {
+  const { user, isAuthenticated, isLoading } = useAuth();
+
+  const authenticatedHome = user?.role === 'Super Admin' ? '/super-admin' : '/dashboard';
+  const loginElement = isAuthenticated
+    ? <Navigate to={authenticatedHome} replace />
+    : <LoginPage />;
+
+  return (
+    <BrowserRouter>
+      <Routes>
+        {/* Public */}
+        <Route path="/"      element={<Navigate to="/login" replace />} />
+        <Route path="/login" element={loginElement} />
+
+        {/* Any authenticated user */}
+        <Route element={
+          <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading} redirectTo="/login" />
+        }>
+          <Route path="/dashboard" element={<DashboardPage />} />
+        </Route>
+
+        {/* Super Admin only */}
+        <Route element={
+          <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}
+            userRole={user?.role} allowedRoles={['Super Admin']} redirectTo="/login" unauthorizedTo="/unauthorized" />
+        }>
+          <Route path="/super-admin" element={<SuperAdminDashboard />} />
+        </Route>
+
+        {/* Admin + Manager */}
+        <Route element={
+          <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}
+            userRole={user?.role} allowedRoles={['Admin', 'Manager', 'Super Admin', 'Tenant Admin']}
+            redirectTo="/login" unauthorizedTo="/unauthorized" />
+        }>
+          <Route path="/users"       element={<UserManagementPage />} />
+          <Route path="/invitations" element={<InvitationsPage />} />
+        </Route>
+
+        {/* Admin only */}
+        <Route element={
+          <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}
+            userRole={user?.role} allowedRoles={['Admin', 'Super Admin', 'Tenant Admin']}
+            redirectTo="/login" unauthorizedTo="/unauthorized" />
+        }>
+          <Route path="/roles"             element={<RolesPermissionsPage />} />
+          <Route path="/billing"           element={<UsageBillingPage />} />
+          <Route path="/settings/branding" element={<BrandingSettingsPage />} />
+        </Route>
+
+        {/* 403 */}
+        <Route path="/unauthorized" element={
+          <ErrorPage status={403} errorType="Unauthorized"
+            message="You do not have permission to access this page." />
+        } />
+
+        {/* Catch-all */}
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    </BrowserRouter>
   );
-}
+};
 
 const App = () => {
-  const { tenant, loading, error } = useTenant();
+  const { loading, error } = useTenant();
 
   if (loading) {
     return (
@@ -48,30 +110,12 @@ const App = () => {
   }
 
   if (error) {
-    return (
-      <ErrorPage
-        status={error.status}
-        message={error.message}
-        errorType={error.errorType}
-      />
-    );
+    return <ErrorPage status={error.status} message={error.message} errorType={error.errorType} />;
   }
 
   return (
     <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/"          element={<Navigate to="/login" replace />} />
-          <Route path="/login"     element={<LoginPage />} />
-          <Route path="/dashboard" element={
-            <ProtectedRoute><DashboardPage /></ProtectedRoute>
-          } />
-          <Route path="/admin"     element={
-            <ProtectedRoute><SuperAdminDashboard /></ProtectedRoute>
-          } />
-          <Route path="*"          element={<Navigate to="/login" replace />} />
-        </Routes>
-      </BrowserRouter>
+      <AppRoutes />
     </AuthProvider>
   );
 };
