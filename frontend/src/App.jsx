@@ -19,7 +19,8 @@
  */
 
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
-import { AuthProvider, useAuth } from './context/AuthContext';
+import { AuthProvider } from './context/AuthContext';
+import { useAuth } from './hooks/useAuth';
 import { useTenant } from './hooks/useTenant';
 import LoginPage            from './pages/LoginPage';
 import DashboardPage        from './pages/DashboardPage';
@@ -34,10 +35,10 @@ import InvitationsPage      from './pages/InvitationsPage';
 import BrandingSettingsPage from './pages/BrandingSettingsPage';
 
 const AppRoutes = () => {
-  const { user, isAuthenticated, isLoading } = useAuth();
+  const { user, isLoggedIn, loading } = useAuth();
 
   const authenticatedHome = user?.role === 'Super Admin' ? '/super-admin' : '/dashboard';
-  const loginElement = isAuthenticated
+  const loginElement = isLoggedIn
     ? <Navigate to={authenticatedHome} replace />
     : <LoginPage />;
 
@@ -50,14 +51,21 @@ const AppRoutes = () => {
 
         {/* Any authenticated user */}
         <Route element={
-          <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading} redirectTo="/login" />
+          <ProtectedRoute isAuthenticated={isLoggedIn} isLoading={loading} redirectTo="/login" />
         }>
-          <Route path="/dashboard" element={<DashboardPage />} />
+          <Route
+            path="/dashboard"
+            element={
+              user?.role === 'Admin' || user?.role === 'Tenant Admin'
+                ? <TenantAdminDashboard />
+                : <DashboardPage />
+            }
+          />
         </Route>
 
         {/* Super Admin only */}
         <Route element={
-          <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}
+          <ProtectedRoute isAuthenticated={isLoggedIn} isLoading={loading}
             userRole={user?.role} allowedRoles={['Super Admin']} redirectTo="/login" unauthorizedTo="/unauthorized" />
         }>
           <Route path="/super-admin" element={<SuperAdminDashboard />} />
@@ -65,7 +73,7 @@ const AppRoutes = () => {
 
         {/* Admin + Manager */}
         <Route element={
-          <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}
+          <ProtectedRoute isAuthenticated={isLoggedIn} isLoading={loading}
             userRole={user?.role} allowedRoles={['Admin', 'Manager', 'Super Admin', 'Tenant Admin']}
             redirectTo="/login" unauthorizedTo="/unauthorized" />
         }>
@@ -75,7 +83,7 @@ const AppRoutes = () => {
 
         {/* Admin only */}
         <Route element={
-          <ProtectedRoute isAuthenticated={isAuthenticated} isLoading={isLoading}
+          <ProtectedRoute isAuthenticated={isLoggedIn} isLoading={loading}
             userRole={user?.role} allowedRoles={['Admin', 'Super Admin', 'Tenant Admin']}
             redirectTo="/login" unauthorizedTo="/unauthorized" />
         }>
