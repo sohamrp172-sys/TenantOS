@@ -26,7 +26,7 @@ const authMiddleware = async (req, res, next) => {
             });
         }
 
-        // Token must belong to the resolved tenant
+        
         if (
             !decoded.tenantId ||
             decoded.tenantId.toString() !== req.tenant._id.toString()
@@ -37,7 +37,7 @@ const authMiddleware = async (req, res, next) => {
             });
         }
 
-        // Find user inside the current tenant's database
+       
         const User = req.tenantDb.model("User");
 
         const user = await User.findById(decoded.id);

@@ -63,7 +63,7 @@ const registerUser = async (req, res) => {
             });
         }
 
-        // Assign default Viewer role
+        
         const defaultRole = await Role.findOne({
             name: "Viewer"
         });
@@ -75,10 +75,10 @@ const registerUser = async (req, res) => {
             });
         }
 
-        // Hash password
+       
         const passwordHash = await bcrypt.hash(password, 10);
 
-        // Create user
+        
         const newUser = await User.create({
             name: normalizedName,
             email: normalizedEmail,
@@ -108,13 +108,11 @@ const registerUser = async (req, res) => {
 };
 
 
-// ================= LOGIN USER =================
-
 const loginUser = async (req, res) => {
     try {
         const { email, password } = req.body;
 
-        // Validate input
+        
         if (!email || !password) {
             return res.status(400).json({
                 success: false,
@@ -146,7 +144,7 @@ const loginUser = async (req, res) => {
 
         const normalizedEmail = email.trim().toLowerCase();
 
-        // Find user
+      
         const user = await User.findOne({
             email: normalizedEmail
         }).select("+passwordHash");
@@ -158,7 +156,7 @@ const loginUser = async (req, res) => {
             });
         }
 
-        // Compare password
+    
         const isMatch = await bcrypt.compare(
             password,
             user.passwordHash
@@ -171,7 +169,7 @@ const loginUser = async (req, res) => {
             });
         }
 
-        // Find user's role
+      
         const role = await Role.findById(user.roleId);
 
         if (!role) {
@@ -181,7 +179,7 @@ const loginUser = async (req, res) => {
             });
         }
 
-        // Generate JWT
+       
         const token = jwt.sign(
             {
                 id: user._id,
@@ -193,7 +191,7 @@ const loginUser = async (req, res) => {
             }
         );
 
-        // Send response
+       
         return res.status(200).json({
             success: true,
             message: "Login successful",
@@ -217,10 +215,4 @@ const loginUser = async (req, res) => {
     }
 };
 
-
-// ================= EXPORT =================
-
-module.exports = {
-    registerUser,
-    loginUser
-};
+module.exports = {registerUser,loginUser};
