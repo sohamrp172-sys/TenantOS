@@ -215,4 +215,51 @@ const loginUser = async (req, res) => {
     }
 };
 
-module.exports = {registerUser,loginUser};
+const getAllUsers = async (req, res) => {
+    try {
+        if (!req.tenantDb) {
+            return res.status(500).json({
+                success: false,
+                message: "Tenant database not connected"
+            });
+        }
+
+        const User = req.tenantDb.model("User");
+        const Role = req.tenantDb.model("Role");
+
+        const users = await User.find()
+            .select("_id name email roleId")
+            .sort({ name: 1 });
+
+        const userList = await Promise.all(
+            users.map(async (user) => {
+                const role = await Role.findById(user.roleId);
+
+                return {
+                    id: user._id,
+                    name: user.name,
+                    email: user.email,
+                    role: role ? role.name : "Unknown"
+                };
+            })
+        );
+
+        return res.status(200).json({
+            success: true,
+            message: "Users fetched successfully",
+            count: userList.length,
+            users: userList
+        });
+
+    } catch (error) {
+        console.error("Get Users Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch users"
+        });
+    }
+};
+
+
+module.exports = {registerUser,loginUser,getAllUsers};
