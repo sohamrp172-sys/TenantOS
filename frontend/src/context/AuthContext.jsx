@@ -22,6 +22,9 @@ export const AuthContext = createContext({
   logout: () => {},
 });
 
+// Re-export useAuth here so components that import it from AuthContext directly also work
+export { useAuth } from '../hooks/useAuth';
+
 export const AuthProvider = ({ children }) => {
   const [user, setUser]       = useState(getStoredUser);   // restore from localStorage
   const [loading, setLoading] = useState(false);

@@ -10,6 +10,7 @@ jobs:
   test:
     name: Backend Tests
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout code
@@ -26,8 +27,49 @@ jobs:
         run: npm ci
         working-directory: backend
 
-      - name: Run tests
-        run: node --test src/tests/extractSubdomain.test.js src/tests/middleware.test.js src/tests/api.test.js src/tests/security.test.js
+      - name: Test – extractSubdomain
+        run: node --test src/tests/extractSubdomain.test.js
         working-directory: backend
         env:
           NODE_ENV: test
+
+      - name: Test – middleware (rate limiter + logger)
+        run: node --test src/tests/middleware.test.js
+        working-directory: backend
+        env:
+          NODE_ENV: test
+
+      - name: Test – API and tenant isolation
+        run: node --test src/tests/api.test.js
+        working-directory: backend
+        env:
+          NODE_ENV: test
+
+      - name: Test – security (cross-tenant + RBAC)
+        run: node --test src/tests/security.test.js
+        working-directory: backend
+        env:
+          NODE_ENV: test
+
+  build-frontend:
+    name: Frontend Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: Install frontend dependencies
+        run: npm ci
+        working-directory: frontend
+
+      - name: Build frontend
+        run: npm run build
+        working-directory: frontend
