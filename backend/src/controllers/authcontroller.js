@@ -261,5 +261,70 @@ const getAllUsers = async (req, res) => {
     }
 };
 
+const inviteUser = async (req, res) => {
+    try {
+        const { name, email } = req.body;
 
-module.exports = {registerUser,loginUser,getAllUsers};
+        if (!name || !email) {
+            return res.status(400).json({
+                success: false,
+                message: "Name and email are required"
+            });
+        }
+
+        const User = req.tenantDb.model("User");
+        const Role = req.tenantDb.model("Role");
+
+        const normalizedEmail = email.trim().toLowerCase();
+
+        const existingUser = await User.findOne({
+            email: normalizedEmail
+        });
+
+        if (existingUser) {
+            return res.status(409).json({
+                success: false,
+                message: "User already exists"
+            });
+        }
+
+        const viewerRole = await Role.findOne({
+            name: "Viewer"
+        });
+
+        if (!viewerRole) {
+            return res.status(500).json({
+                success: false,
+                message: "Default Viewer role not found"
+            });
+        }
+
+        const newUser = await User.create({
+            name: name.trim(),
+            email: normalizedEmail,
+            roleId: viewerRole._id
+        });
+
+        return res.status(201).json({
+            success: true,
+            message: "User invited successfully",
+            user: {
+                id: newUser._id,
+                name: newUser.name,
+                email: newUser.email,
+                role: viewerRole.name
+            }
+        });
+
+    } catch (error) {
+        console.error("Invite User Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to invite user"
+        });
+    }
+};
+
+
+module.exports = {registerUser,loginUser,getAllUsers,inviteUser};
