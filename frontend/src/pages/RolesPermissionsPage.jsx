@@ -13,34 +13,7 @@ import Sidebar from '../components/Sidebar';
 import PageStatus from '../components/PageStatus';
 import './RolesPermissionsPage.css';
 
-const SUMMARY_CARDS = [
-  {
-    id: 'total-roles',
-    label: 'Total Roles',
-    value: '4',
-    meta: 'Configured in workspace',
-  },
-  {
-    id: 'system-roles',
-    label: 'System Roles',
-    value: '3',
-    meta: 'Built-in defaults',
-  },
-  {
-    id: 'custom-roles',
-    label: 'Custom Roles',
-    value: '1',
-    meta: 'Workspace-defined',
-  },
-  {
-    id: 'assigned-members',
-    label: 'Assigned Members',
-    value: '42',
-    meta: 'Across all roles',
-  },
-];
-
-const ROLES_DATA = [
+const INITIAL_ROLES = [
   {
     id: 'tenant-admin',
     name: 'Tenant Admin',
@@ -171,6 +144,7 @@ const RolesPermissionsPage = () => {
   const [activeItem, setActiveItem] = useState('roles');
   // Local UI-preview state to test loading & error states without a backend
   const [uiStatus, setUiStatus] = useState('ready');
+  const [roles, setRoles] = useState(INITIAL_ROLES);
   const [selectedRoleId, setSelectedRoleId] = useState('tenant-admin');
   const [rolePermissions, setRolePermissions] = useState(INITIAL_ROLE_PERMISSIONS);
   const [noticeMessage, setNoticeMessage] = useState('');
@@ -181,9 +155,56 @@ const RolesPermissionsPage = () => {
   const [newRoleDesc, setNewRoleDesc] = useState('');
   const [formErrors, setFormErrors] = useState({});
 
+  // Keep selectedRoleId valid whenever the roles list changes
+  useEffect(() => {
+    if (roles.length === 0) return;
+    const stillExists = roles.some((role) => role.id === selectedRoleId);
+    if (!stillExists) {
+      setSelectedRoleId(roles[0].id);
+    }
+  }, [roles, selectedRoleId]);
+
   const selectedRole =
-    ROLES_DATA.find((role) => role.id === selectedRoleId) || ROLES_DATA[0];
-  const currentPermissions = rolePermissions[selectedRole.id] || [];
+    roles.find((role) => role.id === selectedRoleId) || roles[0] || null;
+  const currentPermissions = selectedRole
+    ? rolePermissions[selectedRole.id] || []
+    : [];
+
+  // Derive summary card counts from roles state
+  const totalRolesCount = roles.length;
+  const systemRolesCount = roles.filter((role) => role.type === 'System').length;
+  const customRolesCount = roles.filter((role) => role.type === 'Custom').length;
+  const assignedMembersCount = roles.reduce(
+    (sum, role) => sum + (role.memberCount || 0),
+    0
+  );
+
+  const summaryCards = [
+    {
+      id: 'total-roles',
+      label: 'Total Roles',
+      value: String(totalRolesCount),
+      meta: 'Configured in workspace',
+    },
+    {
+      id: 'system-roles',
+      label: 'System Roles',
+      value: String(systemRolesCount),
+      meta: 'Built-in defaults',
+    },
+    {
+      id: 'custom-roles',
+      label: 'Custom Roles',
+      value: String(customRolesCount),
+      meta: 'Workspace-defined',
+    },
+    {
+      id: 'assigned-members',
+      label: 'Assigned Members',
+      value: String(assignedMembersCount),
+      meta: 'Across all roles',
+    },
+  ];
 
   const resetCreateForm = () => {
     setNewRoleName('');
@@ -211,6 +232,7 @@ const RolesPermissionsPage = () => {
   }, [isCreateModalOpen]);
 
   const handleTogglePermission = (permissionId) => {
+    if (!selectedRole) return;
     setRolePermissions((prev) => {
       const existing = prev[selectedRole.id] || [];
       const updated = existing.includes(permissionId)
@@ -225,6 +247,7 @@ const RolesPermissionsPage = () => {
   };
 
   const handleSavePermissions = () => {
+    if (!selectedRole) return;
     setNoticeMessage(
       `Preview only: Saved ${currentPermissions.length} permission(s) for "${selectedRole.name}". No backend changes were made.`
     );
@@ -342,7 +365,7 @@ const RolesPermissionsPage = () => {
             <>
               {/* Summary KPI Cards */}
           <section className="roles-summary-grid" aria-label="Role summary metrics">
-            {SUMMARY_CARDS.map((card) => (
+            {summaryCards.map((card) => (
               <article key={card.id} className="roles-summary-card">
                 <span className="roles-summary-label">{card.label}</span>
                 <span className="roles-summary-value">{card.value}</span>
@@ -360,12 +383,12 @@ const RolesPermissionsPage = () => {
                   <h2 className="roles-panel-title">Workspace Roles</h2>
                   <p className="roles-panel-subtitle">Select a role to view permissions</p>
                 </div>
-                <span className="roles-count-badge">{ROLES_DATA.length} roles</span>
+                <span className="roles-count-badge">{roles.length} roles</span>
               </div>
 
               <div className="roles-list">
-                {ROLES_DATA.map((role) => {
-                  const isSelected = role.id === selectedRole.id;
+                {roles.map((role) => {
+                  const isSelected = selectedRole?.id === role.id;
 
                   return (
                     <button
@@ -402,10 +425,10 @@ const RolesPermissionsPage = () => {
               <div className="roles-panel-header">
                 <div>
                   <h2 className="roles-panel-title">
-                    Permissions — {selectedRole.name}
+                    Permissions{selectedRole ? ` — ${selectedRole.name}` : ''}
                   </h2>
                   <p className="roles-panel-subtitle">
-                    {selectedRole.description}
+                    {selectedRole ? selectedRole.description : 'No role selected'}
                   </p>
                 </div>
                 <span className="roles-count-badge">
