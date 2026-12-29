@@ -5,7 +5,7 @@ const router = express.Router();
 const tenantResolver = require("../middleware/tenantResolver");
 const authMiddleware = require("../middleware/authMiddleware");
 const authorizeRoles = require("../middleware/roleMiddleware");
-const {registerUser, loginUser,getAllUsers,inviteUser} = require("../controllers/authcontroller");
+const {registerUser, loginUser,getAllUsers,inviteUser,updateUserRole} = require("../controllers/authcontroller");
 const authorizePermissions = require("../middleware/permissionMiddleware");
 router.use(tenantResolver);
 
@@ -43,4 +43,11 @@ router.post(
     authorizePermissions("users:invite"),
     inviteUser
 );
+router.patch(
+    "/users/role",
+    authMiddleware,
+    authorizeRoles("Admin"),
+    updateUserRole
+);
+
 module.exports = router;

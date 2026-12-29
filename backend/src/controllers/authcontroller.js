@@ -326,5 +326,64 @@ const inviteUser = async (req, res) => {
     }
 };
 
+const updateUserRole = async (req, res) => {
+    try {
+        const { userId, roleName } = req.body;
 
-module.exports = {registerUser,loginUser,getAllUsers,inviteUser};
+        if (!userId || !roleName) {
+            return res.status(400).json({
+                success: false,
+                message: "User ID and role name are required"
+            });
+        }
+
+        const User = req.tenantDb.model("User");
+        const Role = req.tenantDb.model("Role");
+
+        const user = await User.findById(userId);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        const role = await Role.findOne({
+            name: roleName
+        });
+
+        if (!role) {
+            return res.status(404).json({
+                success: false,
+                message: "Role not found"
+            });
+        }
+
+        user.roleId = role._id;
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "User role updated successfully",
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                role: role.name
+            }
+        });
+
+    } catch (error) {
+        console.error("Update User Role Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update user role"
+        });
+    }
+};
+
+
+
+module.exports = {registerUser,loginUser,getAllUsers,inviteUser,updateUserRole};
