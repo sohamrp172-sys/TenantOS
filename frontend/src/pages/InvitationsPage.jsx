@@ -74,9 +74,26 @@ const getStatusClassName = (status) => {
   }
 };
 
+const formatInviteDate = (date) =>
+  date.toLocaleDateString('en-US', {
+    month: 'short',
+    day: '2-digit',
+    year: 'numeric',
+  });
+
+const getInviteWindowDates = () => {
+  const now = new Date();
+  const expiry = new Date(now.getTime() + 24 * 60 * 60 * 1000);
+  return {
+    sentDate: formatInviteDate(now),
+    expiryDate: formatInviteDate(expiry),
+  };
+};
+
 const InvitationsPage = () => {
   // Local UI-preview state to test loading & error states without a backend
   const [uiStatus, setUiStatus] = useState('ready');
+  const [invitations, setInvitations] = useState(PLACEHOLDER_INVITATIONS);
   const [statusFilter, setStatusFilter] = useState('All');
   const [noticeMessage, setNoticeMessage] = useState('');
 
@@ -113,11 +130,11 @@ const InvitationsPage = () => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isInviteOpen]);
 
-  // Summary card counts derived from static placeholder data
-  const totalCount = PLACEHOLDER_INVITATIONS.length;
-  const pendingCount = PLACEHOLDER_INVITATIONS.filter((i) => i.status === 'Pending').length;
-  const acceptedCount = PLACEHOLDER_INVITATIONS.filter((i) => i.status === 'Accepted').length;
-  const expiredCount = PLACEHOLDER_INVITATIONS.filter((i) => i.status === 'Expired').length;
+  // Summary card counts derived from local invitation state
+  const totalCount = invitations.length;
+  const pendingCount = invitations.filter((i) => i.status === 'Pending').length;
+  const acceptedCount = invitations.filter((i) => i.status === 'Accepted').length;
+  const expiredCount = invitations.filter((i) => i.status === 'Expired').length;
 
   const summaryCards = [
     {
@@ -146,7 +163,7 @@ const InvitationsPage = () => {
     },
   ];
 
-  const filteredInvitations = PLACEHOLDER_INVITATIONS.filter(
+  const filteredInvitations = invitations.filter(
     (invite) => statusFilter === 'All' || invite.status === statusFilter
   );
 
@@ -181,27 +198,52 @@ const InvitationsPage = () => {
       return;
     }
 
+    const trimmedName = inviteName.trim();
+    const trimmedEmail = inviteEmail.trim();
+    const { sentDate, expiryDate } = getInviteWindowDates();
+
+    const newInvitation = {
+      id: Date.now(),
+      name: trimmedName,
+      email: trimmedEmail,
+      role: inviteRole,
+      status: 'Pending',
+      sentDate,
+      expiryDate,
+    };
+
+    setInvitations((prev) => [newInvitation, ...prev]);
     setNoticeMessage(
-      `Preview only: Invitation form validated for ${inviteName.trim()} (${inviteEmail.trim()}, ${inviteRole}). No invitation was sent.`
+      `Preview only: Added local invitation for ${trimmedName} (${trimmedEmail}, ${inviteRole}). No backend email was sent.`
     );
     handleCloseInviteModal();
   };
 
   const handleResend = (invite) => {
+    const { sentDate, expiryDate } = getInviteWindowDates();
+
+    setInvitations((prev) =>
+      prev.map((item) =>
+        item.id === invite.id
+          ? { ...item, status: 'Pending', sentDate, expiryDate }
+          : item
+      )
+    );
     setNoticeMessage(
-      `Preview only: Resent invitation to ${invite.email} (24-hour expiry preview).`
+      `Preview only: Updated local invitation dates for ${invite.email} (expires ${expiryDate}). No backend email was sent.`
     );
   };
 
   const handleRevoke = (invite) => {
+    setInvitations((prev) => prev.filter((item) => item.id !== invite.id));
     setNoticeMessage(
-      `Preview only: Revoke requested for ${invite.name} (${invite.email}). No records were modified.`
+      `Preview only: Removed ${invite.name} (${invite.email}) from the local invitation list.`
     );
   };
 
   const handleCopyLink = (invite) => {
     setNoticeMessage(
-      `Preview only: Copied sample invite link for ${invite.email} (https://acme.tenantos.com/invite/preview-${invite.id}).`
+      `Preview only: Sample invite link preview for ${invite.email} (https://acme.tenantos.com/invite/preview-${invite.id}). Real invite links require the backend invitation API.`
     );
   };
 
