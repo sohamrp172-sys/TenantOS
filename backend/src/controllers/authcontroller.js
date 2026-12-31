@@ -420,5 +420,57 @@ const deleteUser = async (req, res) => {
     }
 };
 
+const changePassword = async (req, res) => {
+    try {
+        const { currentPassword, newPassword } = req.body;
 
-module.exports = {registerUser,loginUser,getAllUsers,inviteUser,updateUserRole,deleteUser};
+        if (!currentPassword || !newPassword) {
+            return res.status(400).json({
+                success: false,
+                message: "Current and new password are required"
+            });
+        }
+
+        if (newPassword.length < 8) {
+            return res.status(400).json({
+                success: false,
+                message: "New password must be at least 8 characters"
+            });
+        }
+
+        const User = req.tenantDb.model("User");
+        const user = await User.findById(req.user.id).select("+passwordHash");
+
+        const isMatch = await bcrypt.compare(
+            currentPassword,
+            user.passwordHash
+        );
+
+        if (!isMatch) {
+            return res.status(401).json({
+                success: false,
+                message: "Current password is incorrect"
+            });
+        }
+
+        user.passwordHash = await bcrypt.hash(newPassword, 10);
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Password changed successfully"
+        });
+
+    } catch (error) {
+        console.error("Change Password Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to change password"
+        });
+    }
+};
+
+
+
+module.exports = {registerUser,loginUser,getAllUsers,inviteUser,updateUserRole,deleteUser,changePassword};
