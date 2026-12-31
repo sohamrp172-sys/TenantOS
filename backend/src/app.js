@@ -20,7 +20,9 @@ const createRequestLogger = require('./middleware/requestLogger');
 const tenantRoutes = require('./routes/tenantRoutes');
 const { getTenantBranding } = require('./controllers/tenantController');
 
-const authRoutes    = require('./routes/authRoutes');
+const authRoutes       = require('./routes/authRoutes');
+const userRoutes       = require('./routes/userRoutes');
+const invitationRoutes = require('./routes/invitationRoutes');
 
 const app = express();
 
@@ -53,8 +55,10 @@ app.get('/api/health', (req, res) => {
   res.status(200).json({ status: 'OK', timestamp: new Date().toISOString() });
 });
 
-app.use('/api/tenants', tenantRoutes);
-app.use('/api/auth',   authRoutes);
+app.use('/api/tenants',     tenantRoutes);
+app.use('/api/auth',       authRoutes);
+app.use('/api/users',      userRoutes);
+app.use('/api/invitations', invitationRoutes);
 
 // ── Tenant-scoped routes ─────────────────────────────────────────────────────
 app.get('/api/tenant/info', tenantResolver, getTenantBranding);

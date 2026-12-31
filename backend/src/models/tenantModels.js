@@ -14,10 +14,12 @@
  * to the `schemas` object below.
  */
 
-const userSchema = require('./tenant/userSchema');
+const userSchema       = require('./tenant/userSchema');
+const invitationSchema = require('./tenant/invitationSchema');
 
 const schemas = {
-  User: userSchema,
+  User:       userSchema,
+  Invitation: invitationSchema,
 };
 
 const getTenantModel = (connection, name) => {
