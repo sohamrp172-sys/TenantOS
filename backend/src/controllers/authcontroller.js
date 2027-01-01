@@ -154,6 +154,13 @@ const loginUser = async (req, res) => {
             });
         }
 
+        if (user.isActive === false) {
+    return res.status(403).json({
+        success: false,
+        message: "Your account has been deactivated"
+    });
+}
+
     
         const isMatch = await bcrypt.compare(
             password,
@@ -420,6 +427,68 @@ const deleteUser = async (req, res) => {
     }
 };
 
+const updateUserStatus = async (req, res) => {
+    try {
+        const { userId, isActive } = req.body;
+
+        if (!userId || typeof isActive !== "boolean") {
+            return res.status(400).json({
+                success: false,
+                message: "User ID and valid account status are required"
+            });
+        }
+
+        if (!mongoose.Types.ObjectId.isValid(userId)) {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid user ID"
+            });
+        }
+
+        const User = req.tenantDb.model("User");
+
+        const user = await User.findById(userId);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        if (user._id.toString() === req.user.id.toString()) {
+            return res.status(400).json({
+                success: false,
+                message: "You cannot change your own account status"
+            });
+        }
+
+        user.isActive = isActive;
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: isActive
+                ? "User activated successfully"
+                : "User deactivated successfully",
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email,
+                isActive: user.isActive
+            }
+        });
+
+    } catch (error) {
+        console.error("Update User Status Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update user status"
+        });
+    }
+};
+
 const changePassword = async (req, res) => {
     try {
         const { currentPassword, newPassword } = req.body;
@@ -473,4 +542,4 @@ const changePassword = async (req, res) => {
 
 
 
-module.exports = {registerUser,loginUser,getAllUsers,inviteUser,updateUserRole,deleteUser,changePassword};
+module.exports = {registerUser,loginUser,getAllUsers,inviteUser,updateUserRole,deleteUser,updateUserStatus,changePassword};
