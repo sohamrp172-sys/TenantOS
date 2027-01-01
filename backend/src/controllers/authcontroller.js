@@ -540,6 +540,102 @@ const changePassword = async (req, res) => {
     }
 };
 
+const updateProfile = async (req, res) => {
+    try {
+        const { name, email } = req.body;
+
+        if (!name && !email) {
+            return res.status(400).json({
+                success: false,
+                message: "Name or email is required"
+            });
+        }
+
+        if (name !== undefined && typeof name !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid name format"
+            });
+        }
+
+        if (email !== undefined && typeof email !== "string") {
+            return res.status(400).json({
+                success: false,
+                message: "Invalid email format"
+            });
+        }
+
+        const User = req.tenantDb.model("User");
+
+        const user = await User.findById(req.user.id);
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        if (name !== undefined) {
+            const normalizedName = name.trim();
+
+            if (!normalizedName) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Name cannot be empty"
+                });
+            }
+
+            user.name = normalizedName;
+        }
+
+        if (email !== undefined) {
+            const normalizedEmail = email.trim().toLowerCase();
+
+            if (!normalizedEmail) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Email cannot be empty"
+                });
+            }
+
+            const existingUser = await User.findOne({
+                email: normalizedEmail,
+                _id: { $ne: user._id }
+            });
+
+            if (existingUser) {
+                return res.status(409).json({
+                    success: false,
+                    message: "Email already registered"
+                });
+            }
+
+            user.email = normalizedEmail;
+        }
+
+        await user.save();
+
+        return res.status(200).json({
+            success: true,
+            message: "Profile updated successfully",
+            user: {
+                id: user._id,
+                name: user.name,
+                email: user.email
+            }
+        });
+
+    } catch (error) {
+        console.error("Update Profile Error:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Failed to update profile"
+        });
+    }
+};
 
 
-module.exports = {registerUser,loginUser,getAllUsers,inviteUser,updateUserRole,deleteUser,updateUserStatus,changePassword};
+
+module.exports = {registerUser,loginUser,getAllUsers,inviteUser,updateUserRole,deleteUser,updateUserStatus,changePassword,updateProfile};

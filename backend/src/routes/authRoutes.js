@@ -5,7 +5,7 @@ const router = express.Router();
 const tenantResolver = require("../middleware/tenantResolver");
 const authMiddleware = require("../middleware/authMiddleware");
 const authorizeRoles = require("../middleware/roleMiddleware");
-const {registerUser, loginUser,getAllUsers,inviteUser,updateUserRole,deleteUser,updateUserStatus,changePassword} = require("../controllers/authcontroller");
+const {registerUser, loginUser,getAllUsers,inviteUser,updateUserRole,deleteUser,updateUserStatus,changePassword,updateProfile} = require("../controllers/authcontroller");
 const authorizePermissions = require("../middleware/permissionMiddleware");
 router.use(tenantResolver);
 
@@ -20,6 +20,11 @@ router.get("/profile", authMiddleware, (req, res) => {
         user: req.user
     });
 });
+router.patch(
+    "/profile",
+    authMiddleware,
+    updateProfile
+);
 
 
 router.get("/admin", authMiddleware, authorizeRoles("Admin"), (req, res) => {
@@ -69,5 +74,7 @@ router.patch(
     authMiddleware,
     changePassword
 );
+
+
 
 module.exports = router;
