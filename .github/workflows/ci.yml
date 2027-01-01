@@ -51,6 +51,12 @@ jobs:
         env:
           NODE_ENV: test
 
+      - name: Test – user management and invitations
+        run: node --test src/tests/users.test.js
+        working-directory: backend
+        env:
+          NODE_ENV: test
+
   build-frontend:
     name: Frontend Build
     runs-on: ubuntu-latest
