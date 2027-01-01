@@ -10,6 +10,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useAuth } from '../hooks/useAuth';
 import './Sidebar.css';
 
 const MENU_ITEMS = [
@@ -30,6 +31,7 @@ const MENU_ITEMS = [
     id: 'users',
     label: 'User Management',
     path: '/users',
+    allowedRoles: ['Admin', 'Manager', 'Super Admin', 'Tenant Admin'],
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
@@ -43,6 +45,7 @@ const MENU_ITEMS = [
     id: 'roles',
     label: 'Roles & Permissions',
     path: '/roles',
+    allowedRoles: ['Admin', 'Super Admin', 'Tenant Admin'],
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
@@ -53,6 +56,7 @@ const MENU_ITEMS = [
     id: 'billing',
     label: 'Usage & Billing',
     path: '/billing',
+    allowedRoles: ['Admin', 'Super Admin', 'Tenant Admin'],
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <rect x="1" y="4" width="22" height="16" rx="2" ry="2" />
@@ -64,6 +68,7 @@ const MENU_ITEMS = [
     id: 'invitations',
     label: 'Invitations',
     path: '/invitations',
+    allowedRoles: ['Admin', 'Manager', 'Super Admin', 'Tenant Admin'],
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z" />
@@ -75,6 +80,7 @@ const MENU_ITEMS = [
     id: 'settings',
     label: 'Settings',
     path: '/settings/branding',
+    allowedRoles: ['Admin', 'Super Admin', 'Tenant Admin'],
     icon: (
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="3" />
@@ -87,6 +93,7 @@ const MENU_ITEMS = [
 const Sidebar = ({ activeItem = 'dashboard', onItemClick }) => {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const navigate = useNavigate();
+  const { user } = useAuth();
   const menuButtonRef = useRef(null);
   const closeButtonRef = useRef(null);
   const wasMobileOpenRef = useRef(false);
@@ -111,6 +118,11 @@ const Sidebar = ({ activeItem = 'dashboard', onItemClick }) => {
     document.addEventListener('keydown', handleKeyDown);
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [isMobileOpen]);
+
+  const visibleMenuItems = MENU_ITEMS.filter(
+    (item) =>
+      !item.allowedRoles || (user?.role && item.allowedRoles.includes(user.role))
+  );
 
   const handleSelect = (item) => {
     if (onItemClick) {
@@ -173,7 +185,7 @@ const Sidebar = ({ activeItem = 'dashboard', onItemClick }) => {
           <p className="sidebar-section-label">Workspace</p>
 
           <nav className="sidebar-nav" aria-label="Workspace navigation">
-            {MENU_ITEMS.map((item) => {
+            {visibleMenuItems.map((item) => {
               const isActive =
                 activeItem === item.id || activeItem === item.label;
 
